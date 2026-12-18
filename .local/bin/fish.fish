@@ -49,8 +49,22 @@ alias wifi='~/.local/bin/wifi.sh'
 # cpu mode
 alias cpu='~/.local/bin/toggle-cpu-mode.sh'
 
-# hyprsimple management
+# hyprsimple management (legacy)
 alias hyprsimple-update='~/.local/bin/hyprsimple-update.sh'
 alias hyprsimple-migrate='~/.local/bin/hyprsimple-migrate.sh'
 alias hyprsimple-refresh-config='~/.local/bin/hyprsimple-refresh-config.sh'
 alias hyprsimple-debug='~/.local/bin/hyprsimple-debug.sh'
+
+# fajr management (new branding)
+alias fajr-update='~/.local/bin/hyprsimple-update.sh'
+alias fajr-migrate='~/.local/bin/hyprsimple-migrate.sh'
+alias fajr-refresh-config='~/.local/bin/hyprsimple-refresh-config.sh'
+alias fajr-debug='~/.local/bin/hyprsimple-debug.sh'
+alias fajr-plugin='~/.local/bin/hyprsimple-plugin'
+alias fajr-session='~/.local/bin/hyprsimple-session.sh'
+alias fajr-network-setup='~/.local/bin/hyprsimple-network-setup.sh'
+alias fajr-restart-bar='~/.local/bin/hyprsimple-restart-bar.sh'
+alias fajr-theme-picker='~/.local/bin/hyprsimple-theme-picker.sh'
+alias fajr-record-menu='~/.local/bin/hyprsimple-record-menu.sh'
+alias fajr-clipboard-menu='~/.local/bin/hyprsimple-clipboard-menu.sh'
+alias fajr-uninstall='~/.local/bin/hyprsimple-uninstall.sh'
