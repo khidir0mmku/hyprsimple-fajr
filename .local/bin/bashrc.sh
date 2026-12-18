@@ -80,12 +80,12 @@ alias hyprsimple-migrate='~/.local/bin/hyprsimple-migrate.sh'
 alias hyprsimple-refresh-config='~/.local/bin/hyprsimple-refresh-config.sh'
 alias hyprsimple-debug='~/.local/bin/hyprsimple-debug.sh'
 
-# fajr management (new branding)
-alias fajr-update='~/.local/bin/hyprsimple-update.sh'
-alias fajr-migrate='~/.local/bin/hyprsimple-migrate.sh'
+# fajr management (Hyprsimple Fajr branding)
+alias fajr-update='~/.local/bin/fajr-update.sh'
+alias fajr-migrate='~/.local/bin/fajr-migrate.sh'
+alias fajr-debug='~/.local/bin/fajr-debug.sh'
+alias fajr-plugin='~/.local/bin/fajr-plugin'
 alias fajr-refresh-config='~/.local/bin/hyprsimple-refresh-config.sh'
-alias fajr-debug='~/.local/bin/hyprsimple-debug.sh'
-alias fajr-plugin='~/.local/bin/hyprsimple-plugin'
 alias fajr-session='~/.local/bin/hyprsimple-session.sh'
 alias fajr-network-setup='~/.local/bin/hyprsimple-network-setup.sh'
 alias fajr-restart-bar='~/.local/bin/hyprsimple-restart-bar.sh'
