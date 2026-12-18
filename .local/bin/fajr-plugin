@@ -1,0 +1,4 @@
+#!/bin/bash
+# Hyprsimple Fajr plugin manager
+
+exec "$HOME/.local/bin/hyprsimple-plugin" "$@"
