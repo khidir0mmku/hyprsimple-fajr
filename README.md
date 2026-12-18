@@ -1,31 +1,54 @@
-<img width="2243" height="701" alt="a_detailed_anime_style_banner_wide_cinematic_digi" src="https://github.com/user-attachments/assets/d2a57c38-53f4-43b6-a78d-5fb63b629ca8" />
+![Hyprsimple Fajr](assets/banner.png)
 
-# hyprsimple
+# Hyprsimple Fajr
 
-Minimalist and aesthetically pleasing Hyprland dotfiles for Arch Linux. Just the essential utilities for everyday use, with a clean and beautiful look and feel. Nothing fancy.
+**Hyprsimple, reimagined.**
 
-**Documentation: [rizukirr.github.io/hyprsimple-web](https://rizukirr.github.io/hyprsimple-web/)**
+A community-driven fork of Hyprsimple, bringing new features, refinements, and a fresh experience to Arch Linux + Hyprland.
 
-The website has everything else: [installing](https://rizukirr.github.io/hyprsimple-web/docs/install), [updating](https://rizukirr.github.io/hyprsimple-web/docs/update), [every keybinding](https://rizukirr.github.io/hyprsimple-web/keys), [the scripts](https://rizukirr.github.io/hyprsimple-web/docs/scripts), [making a theme](https://rizukirr.github.io/hyprsimple-web/docs/theming), [plugins](https://rizukirr.github.io/hyprsimple-web/docs/plugins) and [the FAQ](https://rizukirr.github.io/hyprsimple-web/docs/faq). You can also try every theme there.
+> [!WARNING]
+> **Not Ready for Public Use**
+>
+> Hyprsimple Fajr is currently under development. It is not ready for installation or public use. Features, configurations, and project structure are subject to change.
 
-https://github.com/user-attachments/assets/4ea8e00c-2346-4a55-a725-0c8e77bfcc81
+---
 
-## Install
+## 🌙 About
 
-```bash
-git clone https://github.com/rizukirr/hyprsimple.git
-cd hyprsimple
-./install.sh
-```
+Hyprsimple Fajr is an independent community fork of [Hyprsimple](https://github.com/rizukirr/hyprsimple).
 
-The install asks for your sudo password once, at the start, and then runs to the end without stopping. `./install.sh --interactive` puts every confirmation back. Read [the install guide](https://rizukirr.github.io/hyprsimple-web/docs/install) first if you are coming from another desktop.
+Built upon the original foundation, Fajr aims to introduce new ideas, improvements, and a distinct development direction.
 
-To update an install, run `hyprsimple-update`. It never overwrites your `~/.config`.
+## ✨ Goals
 
-## Problems
+- **Performance** — Maintain a lightweight and responsive experience.
+- **Customization** — Expand personalization and configuration options.
+- **Usability** — Improve everyday desktop workflows.
+- **Innovation** — Introduce new features and improvements.
+- **Independence** — Follow our own development direction.
 
-Run `hyprsimple-debug` and attach the link it gives you to an [issue](https://github.com/rizukirr/hyprsimple/issues). Many problems already have an answer in [the FAQ](https://rizukirr.github.io/hyprsimple-web/docs/faq).
+## 🌐 Website & Documentation
 
-## License
+Documentation, project information, and future installation guides will be provided through the official website.
 
-MIT
+**[Visit Hyprsimple Fajr Website](YOUR_FAJR_WEBSITE_URL)**
+
+## 📌 Development Status
+
+| Component | Status |
+|---|---|
+| Project Foundation | In Development |
+| Branding & Identity | In Development |
+| New Features | Planned |
+| Documentation | In Development |
+| Public Release | Not Available |
+
+## 🙏 Credits
+
+Hyprsimple Fajr is based on [Hyprsimple](https://github.com/rizukirr/hyprsimple).
+
+Original project by [rizukirr](https://github.com/rizukirr).
+
+## 📄 License
+
+MIT License. See [LICENSE](LICENSE) for details.
