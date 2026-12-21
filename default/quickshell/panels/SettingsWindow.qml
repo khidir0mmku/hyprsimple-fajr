@@ -184,25 +184,6 @@ SidePanel {
         onTriggered: panel.resetArmed = false
     }
 
-    component Card: Rectangle {
-        default property alias content: inner.data
-
-        width: parent ? parent.width : 0
-        implicitHeight: inner.implicitHeight + 2 * Theme.md
-        radius: Theme.radius
-        color: Theme.surface
-        border.width: 1
-        border.color: Theme.tint(Theme.tintHover)
-
-        Column {
-            id: inner
-            x: Theme.md
-            y: Theme.md
-            width: parent.width - 2 * Theme.md
-            spacing: Theme.sm
-        }
-    }
-
     component ToggleRow: RowLayout {
         id: row
 
@@ -211,11 +192,13 @@ SidePanel {
         property bool checked: false
         signal toggled()
 
-        width: parent.width
+        width: parent ? parent.width : 0
         spacing: Theme.sm
 
         ColumnLayout {
             Layout.fillWidth: true
+            Layout.minimumWidth: 0
+            Layout.fillHeight: false
             spacing: 2
 
             StyledText {
@@ -275,6 +258,7 @@ SidePanel {
         // ---- Header ---------------------------------------------------------
         RowLayout {
             Layout.fillWidth: true
+            Layout.fillHeight: false
             spacing: Theme.sm
 
             Icon {
@@ -284,6 +268,8 @@ SidePanel {
 
             ColumnLayout {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                Layout.fillHeight: false
                 spacing: 0
 
                 StyledText {
@@ -313,16 +299,22 @@ SidePanel {
             }
         }
 
-        // ---- Split body: Category rail + scrollable content -----------------
-        RowLayout {
+        // ---- Split body: fixed category rail + remaining scrollable content -
+        Item {
+            id: splitBody
             Layout.fillWidth: true
             Layout.fillHeight: true
-            spacing: Theme.md
+            Layout.preferredHeight: 1
 
             // Left category rail
             ColumnLayout {
-                Layout.preferredWidth: 152
-                Layout.fillHeight: true
+                id: categoryRail
+                anchors {
+                    left: parent.left
+                    top: parent.top
+                    bottom: parent.bottom
+                }
+                width: 152
                 spacing: Theme.xs
 
                 SectionLabel {
@@ -341,6 +333,7 @@ SidePanel {
                         readonly property bool selected: panel.activeCategory === modelData.key
 
                         Layout.fillWidth: true
+                        Layout.fillHeight: false
                         implicitHeight: Theme.rowHeight + Theme.xs
                         radius: Theme.radius
                         color: selected ? Theme.tint(Theme.tintSelected) : "transparent"
@@ -394,6 +387,7 @@ SidePanel {
 
                 Rectangle {
                     Layout.fillWidth: true
+                    Layout.fillHeight: false
                     implicitHeight: shortcutCol.implicitHeight + 2 * Theme.sm
                     radius: Theme.radius
                     color: Theme.tint(Theme.tintIdle)
@@ -420,17 +414,27 @@ SidePanel {
 
             // Vertical divider
             Rectangle {
-                Layout.preferredWidth: 1
-                Layout.fillHeight: true
+                id: splitDivider
+                anchors {
+                    left: categoryRail.right
+                    leftMargin: Theme.md
+                    top: parent.top
+                    bottom: parent.bottom
+                }
+                width: 1
                 color: Theme.tint(Theme.tintHover)
             }
 
             // Right scrollable content
             Flickable {
                 id: contentScroll
-
-                Layout.fillWidth: true
-                Layout.fillHeight: true
+                anchors {
+                    left: splitDivider.right
+                    leftMargin: Theme.md
+                    right: parent.right
+                    top: parent.top
+                    bottom: parent.bottom
+                }
                 clip: true
                 contentWidth: width
                 contentHeight: contentColumn.implicitHeight + Theme.sm
@@ -448,69 +452,84 @@ SidePanel {
                         visible: panel.activeCategory === "bar"
 
                         // Mini bar preview
-                        Card {
-                            SectionLabel {
-                                text: "Live layout preview (click a zone to edit)"
-                            }
+                        Rectangle {
+                            width: parent.width
+                            implicitHeight: previewCardCol.implicitHeight + 2 * Theme.md
+                            radius: Theme.radius
+                            color: Theme.surface
+                            border.width: 1
+                            border.color: Theme.tint(Theme.tintHover)
 
-                            Rectangle {
-                                width: parent.width
-                                height: 34
-                                radius: Theme.capsuleRadius
-                                color: Theme.bg
-                                border.width: 1
-                                border.color: Theme.tint(Theme.tintBorder)
+                            Column {
+                                id: previewCardCol
+                                x: Theme.md
+                                y: Theme.md
+                                width: parent.width - 2 * Theme.md
+                                spacing: Theme.sm
 
-                                RowLayout {
-                                    anchors { fill: parent; margins: 4 }
-                                    spacing: 4
+                                SectionLabel {
+                                    text: "Live layout preview (click a zone to edit)"
+                                }
 
-                                    Repeater {
-                                        model: panel.zoneMeta
+                                Rectangle {
+                                    width: parent.width
+                                    height: 34
+                                    radius: Theme.capsuleRadius
+                                    color: Theme.bg
+                                    border.width: 1
+                                    border.color: Theme.tint(Theme.tintBorder)
 
-                                        Rectangle {
-                                            id: previewZone
+                                    RowLayout {
+                                        anchors { fill: parent; margins: 4 }
+                                        spacing: 4
 
-                                            required property var modelData
-                                            readonly property bool selected: panel.activeZone === modelData.key
-                                            readonly property var zoneIds: Settings.barLayout[modelData.key] ?? []
+                                        Repeater {
+                                            model: panel.zoneMeta
 
-                                            Layout.fillWidth: true
-                                            Layout.fillHeight: true
-                                            Layout.preferredWidth: modelData.key === "right" ? 2 : 1
-                                            radius: Theme.capsuleInnerRadius
-                                            color: selected ? Theme.tint(Theme.tintSelected) : Theme.surface
-                                            border.width: selected ? 1 : 0
-                                            border.color: selected ? Theme.accent : "transparent"
-                                            clip: true
-                                            Behavior on color { CAnim {} }
+                                            Rectangle {
+                                                id: previewZone
 
-                                            Row {
-                                                anchors.centerIn: parent
-                                                spacing: 3
+                                                required property var modelData
+                                                readonly property bool selected: panel.activeZone === modelData.key
+                                                readonly property var zoneIds: Settings.barLayout?.[modelData.key] ?? []
 
-                                                Repeater {
-                                                    model: previewZone.zoneIds
+                                                Layout.fillWidth: true
+                                                Layout.fillHeight: true
+                                                Layout.preferredWidth: modelData.key === "right" ? 160 : 80
+                                                radius: Theme.capsuleInnerRadius
+                                                color: selected ? Theme.tint(Theme.tintSelected) : Theme.surface
+                                                border.width: selected ? 1 : 0
+                                                border.color: selected ? Theme.accent : "transparent"
+                                                clip: true
+                                                Behavior on color { CAnim {} }
 
-                                                    Icon {
-                                                        required property string modelData
-                                                        text: Settings.widgetMeta(modelData)?.icon ?? Theme.icon.widgets
-                                                        color: previewZone.selected ? Theme.accent : Theme.muted
-                                                        font.pixelSize: 13
+                                                Row {
+                                                    anchors.centerIn: parent
+                                                    spacing: 3
+
+                                                    Repeater {
+                                                        model: previewZone.zoneIds
+
+                                                        Icon {
+                                                            required property string modelData
+                                                            text: Settings.widgetMeta(modelData)?.icon ?? Theme.icon.widgets
+                                                            color: previewZone.selected ? Theme.accent : Theme.muted
+                                                            font.pixelSize: 13
+                                                        }
+                                                    }
+
+                                                    StyledText {
+                                                        visible: previewZone.zoneIds.length === 0
+                                                        text: previewZone.modelData.shortLabel
+                                                        color: Theme.muted
+                                                        font.pixelSize: Theme.fontSizeSmall
                                                     }
                                                 }
 
-                                                StyledText {
-                                                    visible: previewZone.zoneIds.length === 0
-                                                    text: previewZone.modelData.shortLabel
-                                                    color: Theme.muted
-                                                    font.pixelSize: Theme.fontSizeSmall
+                                                StateLayer {
+                                                    radius: previewZone.radius
+                                                    onClicked: panel.activeZone = previewZone.modelData.key
                                                 }
-                                            }
-
-                                            StateLayer {
-                                                radius: previewZone.radius
-                                                onClicked: panel.activeZone = previewZone.modelData.key
                                             }
                                         }
                                     }
@@ -519,30 +538,24 @@ SidePanel {
                         }
 
                         // Appearance card
-                        Card {
-                            SectionLabel {
-                                text: "Appearance"
-                            }
-
-                            RowLayout {
-                                width: parent.width
-                                spacing: Theme.sm
-
-                                StyledText {
-                                    Layout.fillWidth: true
-                                    text: "Position"
-                                }
-
-                                Segmented {
-                                    options: panel.barPositions
-                                    value: Settings.barPosition
-                                    onChanged: value => Settings.setBarPosition(value)
-                                }
-                            }
+                        Rectangle {
+                            width: parent.width
+                            implicitHeight: appearanceCardCol.implicitHeight + 2 * Theme.md
+                            radius: Theme.radius
+                            color: Theme.surface
+                            border.width: 1
+                            border.color: Theme.tint(Theme.tintHover)
 
                             Column {
-                                width: parent.width
-                                spacing: Theme.xs
+                                id: appearanceCardCol
+                                x: Theme.md
+                                y: Theme.md
+                                width: parent.width - 2 * Theme.md
+                                spacing: Theme.sm
+
+                                SectionLabel {
+                                    text: "Appearance"
+                                }
 
                                 RowLayout {
                                     width: parent.width
@@ -550,262 +563,317 @@ SidePanel {
 
                                     StyledText {
                                         Layout.fillWidth: true
-                                        text: "Height"
+                                        text: "Position"
                                     }
 
-                                    StyledText {
-                                        text: `${panel.sliderBarHeight} px`
-                                        color: Theme.muted
-                                        font.pixelSize: Theme.fontSizeSmall
+                                    Segmented {
+                                        options: panel.barPositions
+                                        value: Settings.barPosition
+                                        onChanged: value => Settings.setBarPosition(value)
                                     }
                                 }
 
-                                Slider {
+                                Column {
                                     width: parent.width
-                                    value: (panel.sliderBarHeight - panel.minBarHeight) / (panel.maxBarHeight - panel.minBarHeight)
-                                    onMoved: v => {
-                                        panel.sliderBarHeight = Math.round(panel.minBarHeight + v * (panel.maxBarHeight - panel.minBarHeight))
-                                        heightDebounce.restart()
-                                    }
-                                }
-                            }
+                                    spacing: Theme.xs
 
-                            ToggleRow {
-                                title: "24-hour clock"
-                                subtitle: "Show time as 14:30 instead of 02:30 PM"
-                                checked: Settings.clockFormat24h
-                                onToggled: Settings.setClockFormat24h(!Settings.clockFormat24h)
-                            }
-                        }
-
-                        // Customize widgets card (KDE Plasma-style)
-                        Card {
-                            RowLayout {
-                                width: parent.width
-                                spacing: Theme.sm
-
-                                StyledText {
-                                    Layout.fillWidth: true
-                                    text: "Bar widgets"
-                                    font.weight: Font.Medium
-                                }
-
-                                TextButton {
-                                    text: "Reset layout"
-                                    onClicked: Settings.resetBarLayout()
-                                }
-                            }
-
-                            Segmented {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                options: panel.zoneOptions
-                                value: panel.activeZone
-                                onChanged: value => panel.activeZone = value
-                            }
-
-                            Column {
-                                width: parent.width
-                                spacing: Theme.xs
-
-                                Repeater {
-                                    model: panel.activeZoneWidgets
-
-                                    Rectangle {
-                                        id: widgetRow
-
-                                        required property string modelData
-                                        required property int index
-                                        readonly property var meta: Settings.widgetMeta(modelData) ?? ({
-                                            id: modelData,
-                                            label: modelData,
-                                            description: "",
-                                            icon: Theme.icon.widgets
-                                        })
-                                        readonly property bool canMoveUp: index > 0
-                                        readonly property bool canMoveDown: index < panel.activeZoneWidgets.length - 1
-
+                                    RowLayout {
                                         width: parent.width
-                                        implicitHeight: rowContent.implicitHeight + 2 * Theme.sm
-                                        radius: Theme.radius
-                                        color: Theme.tint(Theme.tintIdle)
-                                        border.width: 1
-                                        border.color: Theme.tint(Theme.tintHover)
+                                        spacing: Theme.sm
 
-                                        RowLayout {
-                                            id: rowContent
-                                            x: Theme.sm
-                                            y: Theme.sm
-                                            width: parent.width - 2 * Theme.sm
-                                            spacing: Theme.xs
+                                        StyledText {
+                                            Layout.fillWidth: true
+                                            text: "Height"
+                                        }
 
-                                            Icon {
-                                                text: widgetRow.meta.icon
-                                                color: Theme.accent
-                                            }
+                                        StyledText {
+                                            text: `${panel.sliderBarHeight} px`
+                                            color: Theme.muted
+                                            font.pixelSize: Theme.fontSizeSmall
+                                        }
+                                    }
 
-                                            ColumnLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 0
-
-                                                StyledText {
-                                                    Layout.fillWidth: true
-                                                    text: widgetRow.meta.label
-                                                    font.weight: Font.Medium
-                                                    elide: Text.ElideRight
-                                                }
-
-                                                StyledText {
-                                                    Layout.fillWidth: true
-                                                    visible: widgetRow.meta.description !== ""
-                                                    text: widgetRow.meta.description
-                                                    color: Theme.muted
-                                                    font.pixelSize: Theme.fontSizeSmall
-                                                    elide: Text.ElideRight
-                                                }
-                                            }
-
-                                            Row {
-                                                spacing: 2
-
-                                                ZoneChip {
-                                                    label: "L"
-                                                    selected: panel.activeZone === "left"
-                                                    onClicked: Settings.moveWidgetToZone(widgetRow.modelData, "left")
-                                                }
-                                                ZoneChip {
-                                                    label: "C"
-                                                    selected: panel.activeZone === "center"
-                                                    onClicked: Settings.moveWidgetToZone(widgetRow.modelData, "center")
-                                                }
-                                                ZoneChip {
-                                                    label: "R"
-                                                    selected: panel.activeZone === "right"
-                                                    onClicked: Settings.moveWidgetToZone(widgetRow.modelData, "right")
-                                                }
-                                            }
-
-                                            IconButton {
-                                                icon: Theme.icon.collapse
-                                                enabled: widgetRow.canMoveUp
-                                                opacity: widgetRow.canMoveUp ? 1 : Theme.dimmed * 0.6
-                                                onClicked: Settings.moveWidget(panel.activeZone, widgetRow.index, widgetRow.index - 1)
-                                            }
-
-                                            IconButton {
-                                                icon: Theme.icon.expand
-                                                enabled: widgetRow.canMoveDown
-                                                opacity: widgetRow.canMoveDown ? 1 : Theme.dimmed * 0.6
-                                                onClicked: Settings.moveWidget(panel.activeZone, widgetRow.index, widgetRow.index + 1)
-                                            }
-
-                                            IconButton {
-                                                icon: Theme.icon.trash
-                                                iconColor: Theme.danger
-                                                onClicked: Settings.removeWidget(widgetRow.modelData)
-                                            }
+                                    Slider {
+                                        width: parent.width
+                                        value: (panel.sliderBarHeight - panel.minBarHeight) / (panel.maxBarHeight - panel.minBarHeight)
+                                        onMoved: v => {
+                                            panel.sliderBarHeight = Math.round(panel.minBarHeight + v * (panel.maxBarHeight - panel.minBarHeight))
+                                            heightDebounce.restart()
                                         }
                                     }
                                 }
 
-                                StyledText {
-                                    visible: panel.activeZoneWidgets.length === 0
+                                ToggleRow {
+                                    title: "24-hour clock"
+                                    subtitle: "Show time as 14:30 instead of 02:30 PM"
+                                    checked: Settings.clockFormat24h
+                                    onToggled: Settings.setClockFormat24h(!Settings.clockFormat24h)
+                                }
+                            }
+                        }
+
+                        // Customize widgets card (KDE Plasma-style)
+                        Rectangle {
+                            width: parent.width
+                            implicitHeight: widgetsCardCol.implicitHeight + 2 * Theme.md
+                            radius: Theme.radius
+                            color: Theme.surface
+                            border.width: 1
+                            border.color: Theme.tint(Theme.tintHover)
+
+                            Column {
+                                id: widgetsCardCol
+                                x: Theme.md
+                                y: Theme.md
+                                width: parent.width - 2 * Theme.md
+                                spacing: Theme.sm
+
+                                RowLayout {
                                     width: parent.width
-                                    topPadding: Theme.sm
-                                    bottomPadding: Theme.sm
-                                    horizontalAlignment: Text.AlignHCenter
-                                    text: `No widgets in ${panel.activeZoneLabel}. Add one below.`
-                                    color: Theme.muted
-                                    font.pixelSize: Theme.fontSizeSmall
+                                    spacing: Theme.sm
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: "Bar widgets"
+                                        font.weight: Font.Medium
+                                    }
+
+                                    TextButton {
+                                        text: "Reset layout"
+                                        onClicked: Settings.resetBarLayout()
+                                    }
+                                }
+
+                                Segmented {
+                                    anchors.horizontalCenter: parent.horizontalCenter
+                                    options: panel.zoneOptions
+                                    value: panel.activeZone
+                                    onChanged: value => panel.activeZone = value
+                                }
+
+                                Column {
+                                    width: parent.width
+                                    spacing: Theme.xs
+
+                                    Repeater {
+                                        model: panel.activeZoneWidgets
+
+                                        Rectangle {
+                                            id: widgetRow
+
+                                            required property string modelData
+                                            required property int index
+                                            readonly property var meta: Settings.widgetMeta(modelData) ?? ({
+                                                id: modelData,
+                                                label: modelData,
+                                                description: "",
+                                                icon: Theme.icon.widgets
+                                            })
+                                            readonly property bool canMoveUp: index > 0
+                                            readonly property bool canMoveDown: index < panel.activeZoneWidgets.length - 1
+
+                                            width: parent.width
+                                            implicitHeight: rowContent.implicitHeight + 2 * Theme.sm
+                                            radius: Theme.radius
+                                            color: Theme.tint(Theme.tintIdle)
+                                            border.width: 1
+                                            border.color: Theme.tint(Theme.tintHover)
+
+                                            RowLayout {
+                                                id: rowContent
+                                                x: Theme.sm
+                                                y: Theme.sm
+                                                width: parent.width - 2 * Theme.sm
+                                                spacing: Theme.xs
+
+                                                Icon {
+                                                    text: widgetRow.meta.icon
+                                                    color: Theme.accent
+                                                }
+
+                                                ColumnLayout {
+                                                    Layout.fillWidth: true
+                                                    Layout.minimumWidth: 0
+                                                    Layout.fillHeight: false
+                                                    spacing: 0
+
+                                                    StyledText {
+                                                        Layout.fillWidth: true
+                                                        text: widgetRow.meta.label
+                                                        font.weight: Font.Medium
+                                                        elide: Text.ElideRight
+                                                    }
+
+                                                    StyledText {
+                                                        Layout.fillWidth: true
+                                                        visible: widgetRow.meta.description !== ""
+                                                        text: widgetRow.meta.description
+                                                        color: Theme.muted
+                                                        font.pixelSize: Theme.fontSizeSmall
+                                                        elide: Text.ElideRight
+                                                    }
+                                                }
+
+                                                Row {
+                                                    spacing: 2
+
+                                                    ZoneChip {
+                                                        label: "L"
+                                                        selected: panel.activeZone === "left"
+                                                        onClicked: Settings.moveWidgetToZone(widgetRow.modelData, "left")
+                                                    }
+                                                    ZoneChip {
+                                                        label: "C"
+                                                        selected: panel.activeZone === "center"
+                                                        onClicked: Settings.moveWidgetToZone(widgetRow.modelData, "center")
+                                                    }
+                                                    ZoneChip {
+                                                        label: "R"
+                                                        selected: panel.activeZone === "right"
+                                                        onClicked: Settings.moveWidgetToZone(widgetRow.modelData, "right")
+                                                    }
+                                                }
+
+                                                IconButton {
+                                                    icon: Theme.icon.collapse
+                                                    enabled: widgetRow.canMoveUp
+                                                    opacity: widgetRow.canMoveUp ? 1 : Theme.dimmed * 0.6
+                                                    onClicked: Settings.moveWidget(panel.activeZone, widgetRow.index, widgetRow.index - 1)
+                                                }
+
+                                                IconButton {
+                                                    icon: Theme.icon.expand
+                                                    enabled: widgetRow.canMoveDown
+                                                    opacity: widgetRow.canMoveDown ? 1 : Theme.dimmed * 0.6
+                                                    onClicked: Settings.moveWidget(panel.activeZone, widgetRow.index, widgetRow.index + 1)
+                                                }
+
+                                                IconButton {
+                                                    icon: Theme.icon.trash
+                                                    iconColor: Theme.danger
+                                                    onClicked: Settings.removeWidget(widgetRow.modelData)
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    StyledText {
+                                        visible: panel.activeZoneWidgets.length === 0
+                                        width: parent.width
+                                        topPadding: Theme.sm
+                                        bottomPadding: Theme.sm
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: `No widgets in ${panel.activeZoneLabel}. Add one below.`
+                                        color: Theme.muted
+                                        font.pixelSize: Theme.fontSizeSmall
+                                    }
                                 }
                             }
                         }
 
                         // Add widgets catalog card
-                        Card {
-                            StyledText {
-                                text: `Add widgets to ${panel.activeZoneLabel}`
-                                font.weight: Font.Medium
-                            }
-
-                            TextField {
-                                id: widgetFilter
-                                width: parent.width
-                                icon: Theme.icon.search
-                                placeholder: "Filter available widgets..."
-                                catchEscape: true
-                                onEscaped: text = ""
-                            }
+                        Rectangle {
+                            width: parent.width
+                            implicitHeight: catalogCardCol.implicitHeight + 2 * Theme.md
+                            radius: Theme.radius
+                            color: Theme.surface
+                            border.width: 1
+                            border.color: Theme.tint(Theme.tintHover)
 
                             Column {
-                                width: parent.width
-                                spacing: Theme.xs
+                                id: catalogCardCol
+                                x: Theme.md
+                                y: Theme.md
+                                width: parent.width - 2 * Theme.md
+                                spacing: Theme.sm
 
-                                Repeater {
-                                    model: panel.availableWidgets
+                                StyledText {
+                                    text: `Add widgets to ${panel.activeZoneLabel}`
+                                    font.weight: Font.Medium
+                                }
 
-                                    Rectangle {
-                                        id: addRow
+                                TextField {
+                                    id: widgetFilter
+                                    width: parent.width
+                                    icon: Theme.icon.search
+                                    placeholder: "Filter available widgets..."
+                                    catchEscape: true
+                                    onEscaped: text = ""
+                                }
 
-                                        required property var modelData
+                                Column {
+                                    width: parent.width
+                                    spacing: Theme.xs
 
-                                        width: parent.width
-                                        implicitHeight: addContent.implicitHeight + 2 * Theme.sm
-                                        radius: Theme.radius
-                                        color: Theme.tint(Theme.tintIdle)
-                                        border.width: 1
-                                        border.color: Theme.tint(Theme.tintHover)
+                                    Repeater {
+                                        model: panel.availableWidgets
 
-                                        RowLayout {
-                                            id: addContent
-                                            x: Theme.sm
-                                            y: Theme.sm
-                                            width: parent.width - 2 * Theme.sm
-                                            spacing: Theme.sm
+                                        Rectangle {
+                                            id: addRow
 
-                                            Icon {
-                                                text: addRow.modelData.icon
-                                                color: Theme.secondary
-                                            }
+                                            required property var modelData
 
-                                            ColumnLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 0
+                                            width: parent.width
+                                            implicitHeight: addContent.implicitHeight + 2 * Theme.sm
+                                            radius: Theme.radius
+                                            color: Theme.tint(Theme.tintIdle)
+                                            border.width: 1
+                                            border.color: Theme.tint(Theme.tintHover)
 
-                                                StyledText {
-                                                    Layout.fillWidth: true
-                                                    text: addRow.modelData.label
-                                                    font.weight: Font.Medium
-                                                    elide: Text.ElideRight
+                                            RowLayout {
+                                                id: addContent
+                                                x: Theme.sm
+                                                y: Theme.sm
+                                                width: parent.width - 2 * Theme.sm
+                                                spacing: Theme.sm
+
+                                                Icon {
+                                                    text: addRow.modelData.icon
+                                                    color: Theme.secondary
                                                 }
 
-                                                StyledText {
+                                                ColumnLayout {
                                                     Layout.fillWidth: true
-                                                    text: addRow.modelData.description
-                                                    color: Theme.muted
-                                                    font.pixelSize: Theme.fontSizeSmall
-                                                    elide: Text.ElideRight
-                                                }
-                                            }
+                                                    Layout.minimumWidth: 0
+                                                    Layout.fillHeight: false
+                                                    spacing: 0
 
-                                            TextButton {
-                                                text: "Add"
-                                                onClicked: Settings.addWidget(addRow.modelData.id, panel.activeZone)
+                                                    StyledText {
+                                                        Layout.fillWidth: true
+                                                        text: addRow.modelData.label
+                                                        font.weight: Font.Medium
+                                                        elide: Text.ElideRight
+                                                    }
+
+                                                    StyledText {
+                                                        Layout.fillWidth: true
+                                                        text: addRow.modelData.description
+                                                        color: Theme.muted
+                                                        font.pixelSize: Theme.fontSizeSmall
+                                                        elide: Text.ElideRight
+                                                    }
+                                                }
+
+                                                TextButton {
+                                                    text: "Add"
+                                                    onClicked: Settings.addWidget(addRow.modelData.id, panel.activeZone)
+                                                }
                                             }
                                         }
                                     }
-                                }
 
-                                StyledText {
-                                    visible: panel.availableWidgets.length === 0
-                                    width: parent.width
-                                    topPadding: Theme.sm
-                                    bottomPadding: Theme.sm
-                                    horizontalAlignment: Text.AlignHCenter
-                                    text: widgetFilter.text.trim() === ""
-                                        ? "All widgets are already on the bar."
-                                        : "No matching widgets found."
-                                    color: Theme.muted
-                                    font.pixelSize: Theme.fontSizeSmall
+                                    StyledText {
+                                        visible: panel.availableWidgets.length === 0
+                                        width: parent.width
+                                        topPadding: Theme.sm
+                                        bottomPadding: Theme.sm
+                                        horizontalAlignment: Text.AlignHCenter
+                                        text: (widgetFilter?.text ?? "").trim() === ""
+                                            ? "All widgets are already on the bar."
+                                            : "No matching widgets found."
+                                        color: Theme.muted
+                                        font.pixelSize: Theme.fontSizeSmall
+                                    }
                                 }
                             }
                         }
@@ -817,133 +885,178 @@ SidePanel {
                         spacing: Theme.md
                         visible: panel.activeCategory === "wallpaper"
 
-                        Card {
-                            SectionLabel {
-                                text: "Current preview"
-                            }
+                        Rectangle {
+                            width: parent.width
+                            implicitHeight: wallpaperPreviewCardCol.implicitHeight + 2 * Theme.md
+                            radius: Theme.radius
+                            color: Theme.surface
+                            border.width: 1
+                            border.color: Theme.tint(Theme.tintHover)
 
-                            ClippingRectangle {
-                                width: parent.width
-                                height: 180
-                                radius: Theme.radius
-                                color: Theme.bg
-                                border.width: 1
-                                border.color: Theme.tint(Theme.tintBorder)
-
-                                Image {
-                                    id: previewImage
-                                    anchors.fill: parent
-                                    fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
-                                    cache: false
-                                    source: panel.visible && panel.activeCategory === "wallpaper" && panel.effectiveWallpaperPath !== ""
-                                        ? "file://" + panel.effectiveWallpaperPath
-                                        : ""
-                                }
-
-                                Column {
-                                    anchors.centerIn: parent
-                                    visible: previewImage.status !== Image.Ready
-                                    spacing: Theme.xs
-
-                                    Icon {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: Theme.icon.wallpaper
-                                        color: Theme.muted
-                                        font.pixelSize: 28
-                                    }
-
-                                    StyledText {
-                                        anchors.horizontalCenter: parent.horizontalCenter
-                                        text: panel.effectiveWallpaperPath === ""
-                                            ? "No wallpaper selected"
-                                            : "Preview unavailable"
-                                        color: Theme.muted
-                                        font.pixelSize: Theme.fontSizeSmall
-                                    }
-                                }
-
-                                Rectangle {
-                                    visible: panel.wallpaperFileName !== ""
-                                    anchors {
-                                        left: parent.left
-                                        bottom: parent.bottom
-                                        margins: Theme.sm
-                                    }
-                                    implicitWidth: Math.min(parent.width - 2 * Theme.sm, fileNameLabel.implicitWidth + 2 * Theme.sm)
-                                    implicitHeight: fileNameLabel.implicitHeight + Theme.xs * 2
-                                    radius: height / 2
-                                    color: Qt.alpha(Theme.bg, 0.8)
-
-                                    StyledText {
-                                        id: fileNameLabel
-                                        anchors {
-                                            verticalCenter: parent.verticalCenter
-                                            left: parent.left
-                                            right: parent.right
-                                            leftMargin: Theme.sm
-                                            rightMargin: Theme.sm
-                                        }
-                                        text: panel.wallpaperFileName
-                                        font.pixelSize: Theme.fontSizeSmall
-                                        elide: Text.ElideMiddle
-                                    }
-                                }
-                            }
-                        }
-
-                        Card {
-                            SectionLabel {
-                                text: "Wallpaper settings"
-                            }
-
-                            RowLayout {
-                                width: parent.width
+                            Column {
+                                id: wallpaperPreviewCardCol
+                                x: Theme.md
+                                y: Theme.md
+                                width: parent.width - 2 * Theme.md
                                 spacing: Theme.sm
 
-                                TextField {
-                                    id: wallpaperInput
-                                    Layout.fillWidth: true
-                                    icon: Theme.icon.wallpaper
-                                    placeholder: "/path/to/wallpaper.png"
-                                    catchEscape: true
-                                    onAccepted: panel.applySettings()
-                                    onEscaped: text = Settings.wallpaperPath !== "" ? Settings.wallpaperPath : panel.cachedWallpaperPath
+                                SectionLabel {
+                                    text: "Current preview"
                                 }
 
-                                TextButton {
-                                    text: "Pick"
-                                    onClicked: panel.bar.openPanel = "wallpapers"
-                                }
-                            }
+                                ClippingRectangle {
+                                    width: parent.width
+                                    height: 180
+                                    radius: Theme.radius
+                                    color: Theme.bg
+                                    border.width: 1
+                                    border.color: Theme.tint(Theme.tintBorder)
 
-                            ToggleRow {
-                                title: "Live wallpaper"
-                                subtitle: "Cycle theme backgrounds every 30s"
-                                checked: panel.draftLiveWallpaper
-                                onToggled: panel.draftLiveWallpaper = !panel.draftLiveWallpaper
+                                    Image {
+                                        id: previewImage
+                                        anchors.fill: parent
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                        cache: false
+                                        source: panel.visible && panel.activeCategory === "wallpaper" && panel.effectiveWallpaperPath !== ""
+                                            ? "file://" + panel.effectiveWallpaperPath
+                                            : ""
+                                    }
+
+                                    Column {
+                                        anchors.centerIn: parent
+                                        visible: previewImage.status !== Image.Ready
+                                        spacing: Theme.xs
+
+                                        Icon {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            text: Theme.icon.wallpaper
+                                            color: Theme.muted
+                                            font.pixelSize: 28
+                                        }
+
+                                        StyledText {
+                                            anchors.horizontalCenter: parent.horizontalCenter
+                                            text: panel.effectiveWallpaperPath === ""
+                                                ? "No wallpaper selected"
+                                                : "Preview unavailable"
+                                            color: Theme.muted
+                                            font.pixelSize: Theme.fontSizeSmall
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        visible: panel.wallpaperFileName !== ""
+                                        anchors {
+                                            left: parent.left
+                                            bottom: parent.bottom
+                                            margins: Theme.sm
+                                        }
+                                        implicitWidth: Math.min(parent.width - 2 * Theme.sm, fileNameLabel.implicitWidth + 2 * Theme.sm)
+                                        implicitHeight: fileNameLabel.implicitHeight + Theme.xs * 2
+                                        radius: height / 2
+                                        color: Qt.alpha(Theme.bg, 0.8)
+
+                                        StyledText {
+                                            id: fileNameLabel
+                                            anchors {
+                                                verticalCenter: parent.verticalCenter
+                                                left: parent.left
+                                                right: parent.right
+                                                leftMargin: Theme.sm
+                                                rightMargin: Theme.sm
+                                            }
+                                            text: panel.wallpaperFileName
+                                            font.pixelSize: Theme.fontSizeSmall
+                                            elide: Text.ElideMiddle
+                                        }
+                                    }
+                                }
                             }
                         }
 
-                        Card {
-                            SectionLabel {
-                                text: "Quick pickers"
-                            }
+                        Rectangle {
+                            width: parent.width
+                            implicitHeight: wallpaperSettingsCardCol.implicitHeight + 2 * Theme.md
+                            radius: Theme.radius
+                            color: Theme.surface
+                            border.width: 1
+                            border.color: Theme.tint(Theme.tintHover)
 
-                            ListRow {
-                                width: parent.width
-                                icon: Theme.icon.wallpaper
-                                title: "Wallpaper Picker"
-                                subtitle: "Browse & add wallpapers"
-                                onClicked: panel.bar.openPanel = "wallpapers"
-                            }
+                            Column {
+                                id: wallpaperSettingsCardCol
+                                x: Theme.md
+                                y: Theme.md
+                                width: parent.width - 2 * Theme.md
+                                spacing: Theme.sm
 
-                            ListRow {
-                                width: parent.width
-                                icon: Theme.icon.palette
-                                title: "Theme Picker"
-                                subtitle: "Switch HyprSimple color themes"
-                                onClicked: panel.bar.openPanel = "themes"
+                                SectionLabel {
+                                    text: "Wallpaper settings"
+                                }
+
+                                RowLayout {
+                                    width: parent.width
+                                    spacing: Theme.sm
+
+                                    TextField {
+                                        id: wallpaperInput
+                                        Layout.fillWidth: true
+                                        icon: Theme.icon.wallpaper
+                                        placeholder: "/path/to/wallpaper.png"
+                                        catchEscape: true
+                                        onAccepted: panel.applySettings()
+                                        onEscaped: text = Settings.wallpaperPath !== "" ? Settings.wallpaperPath : panel.cachedWallpaperPath
+                                    }
+
+                                    TextButton {
+                                        text: "Pick"
+                                        onClicked: panel.bar.openPanel = "wallpapers"
+                                    }
+                                }
+
+                                ToggleRow {
+                                    title: "Live wallpaper"
+                                    subtitle: "Cycle theme backgrounds every 30s"
+                                    checked: panel.draftLiveWallpaper
+                                    onToggled: panel.draftLiveWallpaper = !panel.draftLiveWallpaper
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            width: parent.width
+                            implicitHeight: quickPickersCardCol.implicitHeight + 2 * Theme.md
+                            radius: Theme.radius
+                            color: Theme.surface
+                            border.width: 1
+                            border.color: Theme.tint(Theme.tintHover)
+
+                            Column {
+                                id: quickPickersCardCol
+                                x: Theme.md
+                                y: Theme.md
+                                width: parent.width - 2 * Theme.md
+                                spacing: Theme.sm
+
+                                SectionLabel {
+                                    text: "Quick pickers"
+                                }
+
+                                ListRow {
+                                    width: parent.width
+                                    icon: Theme.icon.wallpaper
+                                    title: "Wallpaper Picker"
+                                    subtitle: "Browse & add wallpapers"
+                                    onClicked: panel.bar.openPanel = "wallpapers"
+                                }
+
+                                ListRow {
+                                    width: parent.width
+                                    icon: Theme.icon.palette
+                                    title: "Theme Picker"
+                                    subtitle: "Switch HyprSimple color themes"
+                                    onClicked: panel.bar.openPanel = "themes"
+                                }
                             }
                         }
                     }
@@ -954,122 +1067,155 @@ SidePanel {
                         spacing: Theme.md
                         visible: panel.activeCategory === "system"
 
-                        Card {
-                            SectionLabel {
-                                text: "Hyprland & Bar"
-                            }
+                        Rectangle {
+                            width: parent.width
+                            implicitHeight: systemActionsCardCol.implicitHeight + 2 * Theme.md
+                            radius: Theme.radius
+                            color: Theme.surface
+                            border.width: 1
+                            border.color: Theme.tint(Theme.tintHover)
 
-                            ListRow {
-                                width: parent.width
-                                icon: Theme.icon.refresh
-                                title: "Reload Hyprland"
-                                subtitle: "hyprctl reload"
-                                onClicked: Settings.reloadHyprland()
-                            }
+                            Column {
+                                id: systemActionsCardCol
+                                x: Theme.md
+                                y: Theme.md
+                                width: parent.width - 2 * Theme.md
+                                spacing: Theme.sm
 
-                            ListRow {
-                                width: parent.width
-                                icon: Theme.icon.restart
-                                title: "Restart Quickshell Bar"
-                                subtitle: "hyprsimple-restart-bar.sh --if-running"
-                                onClicked: {
-                                    panel.dismiss()
-                                    Quickshell.execDetached([
-                                        Quickshell.env("HOME") + "/.local/bin/hyprsimple-restart-bar.sh",
-                                        "--if-running"
-                                    ])
+                                SectionLabel {
+                                    text: "Hyprland & Bar"
                                 }
-                            }
 
-                            ListRow {
-                                width: parent.width
-                                icon: Theme.icon.keyboard
-                                title: "Show Keybindings"
-                                subtitle: "Open keybindings viewer"
-                                onClicked: panel.bar.openPanel = "keybinds"
+                                ListRow {
+                                    width: parent.width
+                                    icon: Theme.icon.refresh
+                                    title: "Reload Hyprland"
+                                    subtitle: "hyprctl reload"
+                                    onClicked: Settings.reloadHyprland()
+                                }
+
+                                ListRow {
+                                    width: parent.width
+                                    icon: Theme.icon.restart
+                                    title: "Restart Quickshell Bar"
+                                    subtitle: "hyprsimple-restart-bar.sh --if-running"
+                                    onClicked: {
+                                        panel.dismiss()
+                                        Quickshell.execDetached([
+                                            Quickshell.env("HOME") + "/.local/bin/hyprsimple-restart-bar.sh",
+                                            "--if-running"
+                                        ])
+                                    }
+                                }
+
+                                ListRow {
+                                    width: parent.width
+                                    icon: Theme.icon.keyboard
+                                    title: "Show Keybindings"
+                                    subtitle: "Open keybindings viewer"
+                                    onClicked: panel.bar.openPanel = "keybinds"
+                                }
                             }
                         }
 
-                        Card {
-                            SectionLabel {
-                                text: "Settings storage"
-                            }
+                        Rectangle {
+                            width: parent.width
+                            implicitHeight: storageCardCol.implicitHeight + 2 * Theme.md
+                            radius: Theme.radius
+                            color: Theme.surface
+                            border.width: 1
+                            border.color: Theme.tint(Theme.tintHover)
 
                             Column {
-                                width: parent.width
-                                spacing: 2
-
-                                StyledText {
-                                    text: "Config file"
-                                    color: Theme.muted
-                                    font.pixelSize: Theme.fontSizeSmall
-                                }
-
-                                StyledText {
-                                    width: parent.width
-                                    text: Settings.path
-                                    wrapMode: Text.WrapAnywhere
-                                    font.pixelSize: Theme.fontSizeSmall
-                                }
-                            }
-
-                            RowLayout {
-                                width: parent.width
-                                spacing: Theme.xs
-
-                                Icon {
-                                    text: Theme.icon.check
-                                    color: Theme.accent
-                                }
-
-                                StyledText {
-                                    Layout.fillWidth: true
-                                    text: "Live sync enabled via FileView"
-                                    color: Theme.muted
-                                    font.pixelSize: Theme.fontSizeSmall
-                                }
-                            }
-
-                            Rectangle {
-                                width: parent.width
-                                height: 1
-                                color: Theme.tint(Theme.tintHover)
-                            }
-
-                            RowLayout {
-                                width: parent.width
+                                id: storageCardCol
+                                x: Theme.md
+                                y: Theme.md
+                                width: parent.width - 2 * Theme.md
                                 spacing: Theme.sm
 
-                                Column {
-                                    Layout.fillWidth: true
-                                    spacing: 2
-
-                                    SectionLabel { text: "Position" }
-                                    StyledText {
-                                        text: Settings.barPosition === "bottom" ? "Bottom" : "Top"
-                                        font.weight: Font.Medium
-                                    }
+                                SectionLabel {
+                                    text: "Settings storage"
                                 }
 
                                 Column {
-                                    Layout.fillWidth: true
+                                    width: parent.width
                                     spacing: 2
 
-                                    SectionLabel { text: "Height" }
                                     StyledText {
-                                        text: `${Settings.barHeight} px`
-                                        font.weight: Font.Medium
+                                        text: "Config file"
+                                        color: Theme.muted
+                                        font.pixelSize: Theme.fontSizeSmall
+                                    }
+
+                                    StyledText {
+                                        width: parent.width
+                                        text: Settings.path
+                                        wrapMode: Text.WrapAnywhere
+                                        font.pixelSize: Theme.fontSizeSmall
                                     }
                                 }
 
-                                Column {
-                                    Layout.fillWidth: true
-                                    spacing: 2
+                                RowLayout {
+                                    width: parent.width
+                                    spacing: Theme.xs
 
-                                    SectionLabel { text: "Active widgets" }
+                                    Icon {
+                                        text: Theme.icon.check
+                                        color: Theme.accent
+                                    }
+
                                     StyledText {
-                                        text: String(panel.totalActiveWidgets)
-                                        font.weight: Font.Medium
+                                        Layout.fillWidth: true
+                                        text: "Live sync enabled via FileView"
+                                        color: Theme.muted
+                                        font.pixelSize: Theme.fontSizeSmall
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: parent.width
+                                    height: 1
+                                    color: Theme.tint(Theme.tintHover)
+                                }
+
+                                RowLayout {
+                                    width: parent.width
+                                    spacing: Theme.sm
+
+                                    Column {
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: 1
+                                        spacing: 2
+
+                                        SectionLabel { text: "Position" }
+                                        StyledText {
+                                            text: Settings.barPosition === "bottom" ? "Bottom" : "Top"
+                                            font.weight: Font.Medium
+                                        }
+                                    }
+
+                                    Column {
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: 1
+                                        spacing: 2
+
+                                        SectionLabel { text: "Height" }
+                                        StyledText {
+                                            text: `${Settings.barHeight} px`
+                                            font.weight: Font.Medium
+                                        }
+                                    }
+
+                                    Column {
+                                        Layout.fillWidth: true
+                                        Layout.preferredWidth: 1
+                                        spacing: 2
+
+                                        SectionLabel { text: "Active widgets" }
+                                        StyledText {
+                                            text: String(panel.totalActiveWidgets)
+                                            font.weight: Font.Medium
+                                        }
                                     }
                                 }
                             }
@@ -1082,6 +1228,7 @@ SidePanel {
         // ---- Footer ---------------------------------------------------------
         Rectangle {
             Layout.fillWidth: true
+            Layout.fillHeight: false
             Layout.preferredHeight: 1
             color: Theme.tint(Theme.tintHover)
         }
@@ -1089,6 +1236,7 @@ SidePanel {
         StyledText {
             visible: panel.statusMessage !== ""
             Layout.fillWidth: true
+            Layout.fillHeight: false
             text: panel.statusMessage
             color: panel.statusError ? Theme.danger : Theme.accent
             font.pixelSize: Theme.fontSizeSmall
@@ -1097,6 +1245,7 @@ SidePanel {
 
         RowLayout {
             Layout.fillWidth: true
+            Layout.fillHeight: false
             spacing: Theme.sm
 
             TextButton {
