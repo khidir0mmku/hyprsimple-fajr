@@ -143,14 +143,9 @@ set_gtk_theme_name() {
     return 0
   fi
 
-  # Section aware, because settings.ini is an ini file and the key only counts
-  # under [Settings]. A first attempt matched ^gtk-theme-name= anywhere, which
-  # rewrote one sitting under a later section and left [Settings] without the
-  # key.
   local tmp="$file.hyprsimple.$$"
   awk -v name="$name" '
     /^[[:space:]]*\[/ {
-      # Leaving [Settings] without having seen the key: add it here.
       if (in_settings && !done) { print "gtk-theme-name=" name; done = 1 }
       in_settings = ($0 ~ /^[[:space:]]*\[Settings\][[:space:]]*$/)
       if (in_settings) seen_settings = 1
@@ -170,9 +165,6 @@ set_gtk_theme_name() {
     }
   ' "$file" >"$tmp" || { rm -f "$tmp"; return 0; }
 
-  # A [Settings] section that ended before EOF and got no key would leave the
-  # file without one. awk above adds it on the section boundary, so this only
-  # guards the case where awk wrote nothing at all.
   if [[ -s $tmp ]]; then
     mv -f "$tmp" "$file"
   else
@@ -180,16 +172,53 @@ set_gtk_theme_name() {
   fi
 }
 
-for gtk_dir in "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0"; do
-  mkdir -p "$gtk_dir"
-  set_gtk_theme_name "$gtk_dir/settings.ini" "$GTK_THEME_NAME"
-done
+set_gtk_setting() {
+  local file="$1" key="$2" value="$3"
+
+  if [[ ! -f $file ]]; then
+    printf '[Settings]\n%s=%s\n' "$key" "$value" >"$file"
+    return 0
+  fi
+
+  local tmp="$file.hyprsimple.$$"
+  awk -v key="$key" -v val="$value" '
+    /^[[:space:]]*\[/ {
+      if (in_settings && !done) { print key "=" val; done = 1 }
+      in_settings = ($0 ~ /^[[:space:]]*\[Settings\][[:space:]]*$/)
+      if (in_settings) seen_settings = 1
+      print
+      next
+    }
+    in_settings && $0 ~ ("^[[:space:]]*" key "[[:space:]]*=") {
+      if (!done) { print key "=" val; done = 1 }
+      next
+    }
+    { print }
+    END {
+      if (!done) {
+        if (in_settings) print key "=" val
+        else if (!seen_settings) { print ""; print "[Settings]"; print key "=" val }
+      }
+    }
+  ' "$file" >"$tmp" || { rm -f "$tmp"; return 0; }
+
+  if [[ -s $tmp ]]; then
+    mv -f "$tmp" "$file"
+  else
+    rm -f "$tmp"
+  fi
+}
 
 # Icon theme (icons.theme = omarchy style, icon-theme = hyprsimple style)
+ICON_THEME=""
 if [[ -f "$THEME_PATH/icons.theme" ]]; then
-  gsettings set org.gnome.desktop.interface icon-theme "$(cat "$THEME_PATH/icons.theme")"
+  ICON_THEME="$(cat "$THEME_PATH/icons.theme")"
 elif [[ -f "$THEME_PATH/icon-theme" ]]; then
-  gsettings set org.gnome.desktop.interface icon-theme "$(cat "$THEME_PATH/icon-theme")"
+  ICON_THEME="$(cat "$THEME_PATH/icon-theme")"
+fi
+
+if [[ -n $ICON_THEME ]]; then
+  gsettings set org.gnome.desktop.interface icon-theme "$ICON_THEME"
 fi
 
 # Replace one export in uwsm/env rather than appending another. The file is
@@ -207,18 +236,6 @@ set_session_env() {
 
 # A cursor theme is a directory with a cursors/ subdirectory in one of the
 # icon paths. Anything else is a name, not a theme.
-#
-# Checked because nothing else does. hyprctl setcursor answers "ok" for a theme
-# that is not installed, and gsettings stores whatever it is given, so two
-# shipped themes carried values that had never worked and nothing reported it:
-# catppuccin asked for catppuccin-mocha-lavender-cursors, which is in no
-# package list and no repository, and rosepine asked for Adwaita-dark, which is
-# a GTK theme name rather than a cursor theme. The only cursor themes on a
-# hyprsimple machine are Adwaita and Yaru.
-#
-# It matters past the switch: XCURSOR_THEME is written to uwsm/env and read at
-# every login, so a name that resolves to nothing outlives the theme that set
-# it, which is the opposite of what that export is for.
 cursor_theme_exists() {
   local name="$1" dir
   for dir in "$HOME/.local/share/icons" "$HOME/.icons" /usr/share/icons; do
@@ -240,15 +257,15 @@ fi
 if [[ -n ${CURSOR:-} ]]; then
   gsettings set org.gnome.desktop.interface cursor-theme "$CURSOR"
   [[ -z "$THEME_SWITCHER_NO_RELOAD" ]] && hyprctl setcursor "$CURSOR" 24
-
-  # gsettings reaches GTK and `hyprctl setcursor` reaches Hyprland, but only
-  # until logout. XCURSOR_THEME is what survives a login and what XWayland, SDL
-  # and Qt read, and nothing here ever wrote it: install.sh wrote it once, and
-  # only if the theme it installed with declared a cursor. The default theme is
-  # deep-sea, which does not, so on a fresh install it was never set at all,
-  # and switching to a theme that does declare one did not set it either.
   set_session_env XCURSOR_THEME "$CURSOR"
 fi
+
+for gtk_dir in "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0"; do
+  mkdir -p "$gtk_dir"
+  set_gtk_theme_name "$gtk_dir/settings.ini" "$GTK_THEME_NAME"
+  [[ -n $ICON_THEME ]] && set_gtk_setting "$gtk_dir/settings.ini" "gtk-icon-theme-name" "$ICON_THEME"
+  [[ -n ${CURSOR:-} ]] && set_gtk_setting "$gtk_dir/settings.ini" "gtk-cursor-theme-name" "$CURSOR"
+done
 
 # 11. Reload Services (skipped during install via THEME_SWITCHER_NO_RELOAD=1)
 if [[ -z "$THEME_SWITCHER_NO_RELOAD" ]]; then

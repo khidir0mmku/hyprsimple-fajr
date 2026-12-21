@@ -35,7 +35,8 @@ Building on the original Arch Linux + Hyprland foundation, Fajr streamlines defa
 | Editor | Zed (`zeditor`) |
 | File Manager | Fileman (installed automatically by `./install.sh` with portal deps) |
 | Browser | Firefox |
-| Icon Theme | Fluent (application icons; bar/Quickshell icons remain Fajr's) |
+| Icon Theme | Fluent (`Fluent-dark`, application icons; bar/Quickshell icons remain Fajr's) |
+| Cursor Theme | Bibata-Modern-Ice (installed automatically by `./install.sh`) |
 | Shell Prompt | Starship |
 | System Info | Fastfetch |
 

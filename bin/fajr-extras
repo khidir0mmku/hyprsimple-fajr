@@ -24,6 +24,7 @@ Commands:
   remove <package>    Remove a package
   install-fileman     Install Fileman (external script)
   install-fluent      Install Fluent icon theme (external)
+  install-bibata      Install Bibata-Modern-Ice cursor theme (external)
   install-hyprmod     Install HyprMod (external, asks confirmation)
 
 Only packages listed in extras/catalog/ can be installed with 'install'.
@@ -73,6 +74,7 @@ case "$cmd" in
     ;;
   install-fileman) install_fileman ;;
   install-fluent) install_fluent_icons ;;
+  install-bibata) install_bibata_cursor ;;
   install-hyprmod) install_hyprmod ;;
   "" | -h | --help) usage ;;
   *) echo "Unknown command: $cmd" >&2; usage; exit 1 ;;

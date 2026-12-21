@@ -7,12 +7,31 @@ install_fileman() {
 }
 
 install_fluent_icons() {
+  if [[ -d "$HOME/.local/share/icons/Fluent" || -d "$HOME/.local/share/icons/Fluent-dark" ]]; then
+    echo "Fluent icon theme is already installed."
+    return 0
+  fi
   local tmp
   tmp=$(mktemp -d)
   git clone --depth=1 https://github.com/vinceliuice/Fluent-icon-theme.git "$tmp/Fluent-icon-theme"
   (cd "$tmp/Fluent-icon-theme" && bash ./install.sh)
   rm -rf "$tmp"
   echo "Fluent icon theme installed (standard variant)."
+}
+
+install_bibata_cursor() {
+  local dest="$HOME/.local/share/icons"
+  if [[ -d "$dest/Bibata-Modern-Ice/cursors" ]]; then
+    echo "Bibata-Modern-Ice cursor theme is already installed."
+    return 0
+  fi
+  mkdir -p "$dest"
+  local tmp
+  tmp=$(mktemp -d)
+  curl -fsSL "https://github.com/ful1e5/Bibata_Cursor/releases/latest/download/Bibata-Modern-Ice.tar.xz" -o "$tmp/Bibata-Modern-Ice.tar.xz"
+  tar -xJf "$tmp/Bibata-Modern-Ice.tar.xz" -C "$dest"
+  rm -rf "$tmp"
+  echo "Bibata-Modern-Ice cursor theme installed."
 }
 
 install_hyprmod() {

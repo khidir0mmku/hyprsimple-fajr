@@ -82,6 +82,10 @@ run_intel_setup
 
 setup_user_services
 
+# shellcheck source=install/post.sh
+source "$DOTFILES_DIR/install/post.sh"
+install_fajr_assets
+
 if [[ -f "$HOME/.local/bin/theme-switcher.sh" ]]; then
   DEFAULT_THEME="hyprsimple"
   echo -e "${YELLOW}Initializing Theme Manager (Default: ${DEFAULT_THEME})...${NC}"
@@ -102,8 +106,6 @@ else
   exit 1
 fi
 
-# shellcheck source=install/post.sh
-source "$DOTFILES_DIR/install/post.sh"
 run_post_install
 
 if ((SESSION_ENTRY)); then

@@ -1,28 +1,42 @@
 #!/bin/bash
-# Final steps including Fajr post-install (Fileman, Fluent icons, recommended extras).
+# Final steps including Fajr assets (Fluent icons, Bibata-Modern-Ice cursor)
+# and post-install (Fileman, recommended extras).
 # Sourced by install.sh — single unified installer flow.
 
-run_fajr_post_steps() {
+load_fajr_extras_libs() {
   local extras_root="$DOTFILES_DIR/extras"
-
   if [[ ! -f "$extras_root/lib/installer.sh" || ! -f "$extras_root/lib/package-manager.sh" || ! -f "$extras_root/lib/catalog.sh" ]]; then
-    echo -e "${YELLOW}Fajr extras libraries not found under $extras_root; skipping post-install extras.${NC}"
-    return 0
+    echo -e "${YELLOW}Fajr extras libraries not found under $extras_root; skipping.${NC}"
+    return 1
   fi
-
   # shellcheck source=../extras/lib/installer.sh
   source "$extras_root/lib/installer.sh"
   # shellcheck source=../extras/lib/package-manager.sh
   source "$extras_root/lib/package-manager.sh"
   # shellcheck source=../extras/lib/catalog.sh
   source "$extras_root/lib/catalog.sh"
+}
+
+# Run before theme-switcher.sh so Fluent icons and Bibata-Modern-Ice cursor
+# are already present in ~/.local/share/icons when the default theme is applied.
+install_fajr_assets() {
+  echo -e "${YELLOW}Installing Fajr icon & cursor themes...${NC}"
+  load_fajr_extras_libs || return 0
+
+  echo "Installing Fluent icon theme..."
+  install_fluent_icons || echo -e "${YELLOW}Fluent icon theme install failed.${NC}"
+
+  echo ""
+  echo "Installing Bibata-Modern-Ice cursor theme..."
+  install_bibata_cursor || echo -e "${YELLOW}Bibata-Modern-Ice cursor theme install failed.${NC}"
+  echo ""
+}
+
+run_fajr_post_steps() {
+  load_fajr_extras_libs || return 0
 
   echo "Installing Fileman..."
   install_fileman || echo -e "${YELLOW}Fileman install failed or was skipped.${NC}"
-
-  echo ""
-  echo "Installing Fluent icon theme..."
-  install_fluent_icons || echo -e "${YELLOW}Fluent icon theme install failed.${NC}"
 
   echo ""
   echo "Recommended extras (you can skip all of them):"
