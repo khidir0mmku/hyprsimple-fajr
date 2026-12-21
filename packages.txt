@@ -8,32 +8,26 @@ hyprpicker
 hyprpolkitagent
 hyprshot
 hyprsunset
+xdg-desktop-portal
 xdg-desktop-portal-hyprland
 
-# UI/Menu/Status
+# UI / Bar / Quickshell
 quickshell
 ttf-material-symbols-variable
-# The bar is Qt, and Qt reads webp only with this: without it, it answers
-# "Unsupported image format". Most shipped wallpapers are webp, so the picture
-# in a theme's notification came up empty for those and showed for the rest.
 qt6-imageformats
-# The file dialog behind the wallpaper picker's add tile. Its libraries, gtk4
-# and libadwaita, are already here for the file manager.
+qt6-wayland
+qt5-wayland
 zenity
-# gdk-pixbuf has no webp support of its own, and the shipped wallpapers are
-# webp. With this, GTK programs such as the file manager can show them.
 webp-pixbuf-loader
-nwg-look
-gnome-themes-extra
 
-# Screenshots & Screen tools
+# Screenshots & image tools (required by scripts)
 grim
 slurp
 wf-recorder
+imagemagick
+swayimg
 
 # System utilities
-# What runs the network. The bar's network panel talks to it, and a machine
-# that runs iwd by itself is moved over, see hyprsimple-network-setup.sh.
 networkmanager
 cliphist
 wl-clipboard
@@ -42,61 +36,41 @@ brightnessctl
 bluez
 bluez-utils
 libnotify
-nautilus
-gvfs
+# Fileman runtime dependencies (Fileman itself is installed via its script)
+gtk4
+libadwaita
+libarchive
+udisks2
 unzip
-libusb
 zip
-cpupower
-btop
 power-profiles-daemon
 upower
-qt5-wayland
-qt6-wayland
-kvantum
 
-# networking
-dnsmasq
-iptables
-iw
-ufw
-
-# Applications
-ghostty
-neovim
-firefox
-
-# Audio/Video
+# Audio (complete stack)
 pipewire
 pipewire-alsa
 pipewire-audio
 pipewire-pulse
 wireplumber
 alsa-utils
-ffmpeg
-swayimg
 
-papirus-icon-theme
+# Applications
+ghostty
+zed
+firefox
 
-# CLI Tools
-fzf
-bat
-vi
-less
-zoxide
-yazi
-starship
-fastfetch
-inxi
-lsd
+# CLI & tools that are useful by default
 git
 jq
+starship
+fastfetch
 bash-completion
-ripgrep
-lazygit
+less
+vi
 
 # Fonts
 ttf-jetbrains-mono-nerd
-ttf-iosevka-nerd
-noto-fonts-cjk
 noto-fonts-emoji
+
+# Note: Fluent icon theme is installed from source (vinceliuice/Fluent-icon-theme)
+# Note: Fileman is installed via its official script with --no-deps --portal
