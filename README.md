@@ -7,9 +7,9 @@
 A community-driven fork of Hyprsimple, bringing new features, refinements, and a fresh experience to Arch Linux + Hyprland.
 
 > [!WARNING]
-> **Not Ready for Public Use**
+> **Not Ready for Public Use — Unstable**
 >
-> Hyprsimple Fajr is currently under development. It is not ready for installation or public use. Features, configurations, and project structure are subject to change.
+> Hyprsimple Fajr is under active development and **not stable**. Do not install it on a machine you depend on. Features, package lists, and scripts can change or break without notice. Use only for testing.
 
 ---
 
@@ -37,29 +37,45 @@ Built upon the original foundation, Fajr aims to introduce new ideas, improvemen
 - Shell prompt: Starship
 - System info: Fastfetch
 
+## Installation (Arch Linux)
+
+**Warning: Unstable. Test only.**
+
+```bash
+# Clone the repository
+git clone https://github.com/khidir0mmku/hyprsimple-fajr.git
+cd hyprsimple-fajr
+
+# Run the main installer (installs default packages)
+./install.sh
+
+# After the main install finishes, run the post-install steps
+# (Fileman, Fluent icons, optional recommended extras)
+./bin/fajr-post-install
+```
+
+If you prefer interactive confirmations:
+
+```bash
+./install.sh --interactive
+./bin/fajr-post-install
+```
+
 ## Fajr Extras
 
 Optional packages that are **not** installed by default. Install them anytime with:
 
 ```bash
 fajr-extras list
+fajr-extras categories
+fajr-extras list cli
 fajr-extras install btop
 fajr-extras remove btop
 ```
 
-Recommended extras (btop, nwg-look, HyprMod) can be offered during install. They remain in the catalog and are detected if already present.
+Recommended extras (btop, nwg-look, HyprMod) are offered by `fajr-post-install`. They remain in the catalog and are skipped if already installed.
 
 See `extras/README.md` for the full catalog.
-
-## Installation notes
-
-After the main package install, run:
-
-```bash
-./bin/fajr-post-install
-```
-
-This installs Fileman, Fluent icons, and optionally the recommended extras.
 
 ## 🌐 Website & Documentation
 
