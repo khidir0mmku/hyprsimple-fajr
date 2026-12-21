@@ -1,0 +1,58 @@
+#!/bin/bash
+# Post-install steps for Hyprsimple Fajr
+# - Install Fileman (clean, with portal)
+# - Install Fluent icon theme
+# - Offer recommended Fajr Extras
+
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+EXTRAS_ROOT="$SCRIPT_DIR/../extras"
+
+# shellcheck source=../extras/lib/installer.sh
+source "$EXTRAS_ROOT/lib/installer.sh"
+# shellcheck source=../extras/lib/package-manager.sh
+source "$EXTRAS_ROOT/lib/package-manager.sh"
+# shellcheck source=../extras/lib/catalog.sh
+source "$EXTRAS_ROOT/lib/catalog.sh"
+
+echo "======================================"
+echo "  Hyprsimple Fajr — post-install"
+echo "======================================"
+echo ""
+
+# Fileman
+echo "Installing Fileman..."
+install_fileman || echo "Fileman install failed or was skipped."
+
+# Fluent icons
+echo ""
+echo "Installing Fluent icon theme..."
+install_fluent_icons || echo "Fluent install failed."
+
+# Recommended extras (user can skip)
+echo ""
+echo "Recommended extras (you can skip all of them):"
+echo "  - btop (system monitor)"
+echo "  - nwg-look (GTK theme tool)"
+echo "  - HyprMod (external Hyprland settings app)"
+echo ""
+
+read -rp "Install recommended extras now? [y/N] " ans
+if [[ $ans == [yY] ]]; then
+  for pkg in btop nwg-look; do
+    if is_installed "$pkg"; then
+      echo "Already installed: $pkg"
+    else
+      install_pkg "$pkg" || echo "Failed to install $pkg"
+    fi
+  done
+  echo ""
+  install_hyprmod
+else
+  echo "Skipped. You can install them later with: fajr-extras install <package>"
+fi
+
+echo ""
+echo "Post-install finished."
+echo "Run 'fajr-extras list' to see optional packages."
