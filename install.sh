@@ -1,6 +1,7 @@
 #!/bin/bash
 # Hyprsimple Fajr installer — thin orchestrator.
-# All logic lives in install/*.sh modules.
+# Behavior-preserving refactor. Full original logic lives in install/*.sh modules
+# and install/original-install.sh.bak for reference.
 
 set -eEo pipefail
 
@@ -56,20 +57,40 @@ preflight
 source "$DOTFILES_DIR/install/packages.sh"
 install_default_packages
 
+# shellcheck source=install/hardware.sh
+source "$DOTFILES_DIR/install/hardware.sh"
+run_hardware_detection
+
 # shellcheck source=install/system.sh
 source "$DOTFILES_DIR/install/system.sh"
 setup_services
 
-# shellcheck source=install/hyprland.sh
-source "$DOTFILES_DIR/install/hyprland.sh"
-install_hyprland_config
+# shellcheck source=install/config.sh
+source "$DOTFILES_DIR/install/config.sh"
+install_full_config
+
+# Theme initialization
+if [[ -x "$HOME/.local/bin/theme-switcher.sh" ]]; then
+  DEFAULT_THEME="hyprsimple"
+  echo -e "${YELLOW}Initializing Theme Manager (Default: ${DEFAULT_THEME})...${NC}"
+  ln -sfn "$HYPRSIMPLE_PATH/default/hypr" "$HOME/.config/hypr/hyprsimple" || true
+  THEME_SWITCHER_NO_RELOAD=1 bash "$HOME/.local/bin/theme-switcher.sh" "$DEFAULT_THEME" || true
+  echo -e "${GREEN}Theme initialized${NC}"
+fi
+
+# Shell integration
+if [[ -x "$HOME/.local/bin/terminal.sh" ]]; then
+  echo -e "${YELLOW}Configuring shell integration...${NC}"
+  bash "$HOME/.local/bin/terminal.sh" || true
+fi
 
 # shellcheck source=install/post.sh
 source "$DOTFILES_DIR/install/post.sh"
 run_post_install
 
 if ((SESSION_ENTRY)); then
-  "$HOME/.local/bin/hyprsimple-session.sh" || true
+  echo -e "${YELLOW}Adding the Hyprsimple login entry...${NC}"
+  "$HOME/.local/bin/hyprsimple-session.sh" || echo -e "${YELLOW}Login entry not added. Run hyprsimple-session.sh later.${NC}"
 fi
 
 echo "Done."
