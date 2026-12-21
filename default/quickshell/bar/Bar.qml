@@ -10,7 +10,7 @@ import qs.panels
 import qs.system
 import qs.notifications
 
-// Bar flush to the top edge, a plain rectangle with capsule groups on it.
+// Bar flush to the top or bottom edge with customizable capsule widgets driven by Settings.
 PanelWindow {
     id: bar
 
@@ -28,6 +28,52 @@ PanelWindow {
 
     function toggle(name) {
         openPanel = openPanel === name ? "" : name
+    }
+
+    // Dynamic widget anchor registry so popups follow widgets across zones or fall back to center.
+    property var widgetAnchors: ({})
+
+    function registerAnchor(widgetId, item) {
+        const next = Object.assign({}, widgetAnchors)
+        next[widgetId] = item
+        widgetAnchors = next
+    }
+
+    function unregisterAnchor(widgetId, item) {
+        if (widgetAnchors[widgetId] !== item) return
+        const next = Object.assign({}, widgetAnchors)
+        delete next[widgetId]
+        widgetAnchors = next
+    }
+
+    function anchorFor(widgetId) {
+        return widgetAnchors[widgetId] ?? centerAnchor
+    }
+
+    function widgetComponent(widgetId) {
+        switch (widgetId) {
+            case "workspaces": return workspacesWidget
+            case "clock": return clockWidget
+            case "system": return systemWidget
+            case "mic": return micWidget
+            case "volume": return volumeWidget
+            case "network": return networkWidget
+            case "bluetooth": return bluetoothWidget
+            case "notifications": return notificationsWidget
+            case "awake": return awakeWidget
+            case "battery": return batteryWidget
+            case "settings": return settingsWidget
+            case "power": return powerWidget
+            case "launcher": return launcherWidget
+            case "activeWindow": return activeWindowWidget
+            case "cpu": return cpuWidget
+            case "themes": return themesWidget
+            case "wallpapers": return wallpapersWidget
+            case "clipboard": return clipboardWidget
+            case "record": return recordWidget
+            case "keybinds": return keybindsWidget
+            default: return null
+        }
     }
 
     screen: modelData
@@ -77,14 +123,327 @@ PanelWindow {
         }
     }
 
+    // Non-zero center fallback anchor when a panel's widget is removed from the bar.
+    Item {
+        id: centerAnchor
+        anchors.centerIn: parent
+        width: 2
+        height: 2
+    }
+
+    component BarZone: Row {
+        id: zoneRow
+
+        required property string zone
+        readonly property var widgetIds: Settings.barLayout[zone] ?? []
+
+        spacing: Theme.sm
+        visible: widgetIds.length > 0
+
+        Repeater {
+            model: zoneRow.widgetIds
+
+            Loader {
+                id: slot
+
+                required property string modelData
+                property string registeredId: ""
+                property Item registeredItem: null
+
+                active: true
+                sourceComponent: bar.widgetComponent(modelData)
+                visible: item !== null && item.visible
+                width: visible ? implicitWidth : 0
+                height: visible ? implicitHeight : 0
+
+                function syncAnchor() {
+                    if (registeredItem && registeredId !== "") {
+                        bar.unregisterAnchor(registeredId, registeredItem)
+                    }
+                    registeredId = modelData
+                    registeredItem = item
+                    if (registeredItem && registeredId !== "") {
+                        bar.registerAnchor(registeredId, registeredItem)
+                    }
+                }
+
+                onItemChanged: syncAnchor()
+                onModelDataChanged: syncAnchor()
+                Component.onDestruction: {
+                    if (registeredItem && registeredId !== "") {
+                        bar.unregisterAnchor(registeredId, registeredItem)
+                    }
+                }
+            }
+        }
+    }
+
+    // ---- Widget catalog components ------------------------------------------
+    Component {
+        id: workspacesWidget
+        Workspaces {
+            monitor: Hyprland.monitorFor(bar.screen)
+        }
+    }
+
+    Component {
+        id: clockWidget
+        Clock {
+            use24Hour: Settings.clockFormat24h
+            active: bar.openPanel === "calendar"
+            onClicked: bar.toggle("calendar")
+        }
+    }
+
+    Component {
+        id: systemWidget
+        Capsule {
+            StatusButton {
+                icon: Theme.icon.ram
+                label: `${Math.round(bar.stats.memory * 100)}%`
+                tooltip: `CPU ${Math.round(bar.stats.cpu * 100)}%, memory ${bar.stats.memoryUsedGiB.toFixed(1)} of ${bar.stats.memoryTotalGiB.toFixed(1)} GiB`
+                active: bar.openPanel === "system"
+                onClicked: bar.toggle("system")
+            }
+        }
+    }
+
+    Component {
+        id: cpuWidget
+        Capsule {
+            StatusButton {
+                icon: Theme.icon.cpu
+                label: `${Math.round(bar.stats.cpu * 100)}%`
+                tooltip: `CPU ${Math.round(bar.stats.cpu * 100)}%, memory ${bar.stats.memoryUsedGiB.toFixed(1)} of ${bar.stats.memoryTotalGiB.toFixed(1)} GiB`
+                active: bar.openPanel === "system"
+                onClicked: bar.toggle("system")
+            }
+        }
+    }
+
+    Component {
+        id: micWidget
+        Capsule {
+            visible: micBtn.visible
+
+            AudioButton {
+                id: micBtn
+                node: Pipewire.defaultAudioSource
+                levels: Theme.icon.mic
+                mutedIcon: Theme.icon.micMuted
+                name: "Microphone"
+                active: bar.openPanel === "mic"
+                onClicked: bar.toggle("mic")
+            }
+        }
+    }
+
+    Component {
+        id: volumeWidget
+        Capsule {
+            visible: volumeBtn.visible
+
+            AudioButton {
+                id: volumeBtn
+                node: Pipewire.defaultAudioSink
+                levels: Theme.icon.volume
+                mutedIcon: Theme.icon.volumeMuted
+                name: "Volume"
+                active: bar.openPanel === "volume"
+                onClicked: bar.toggle("volume")
+            }
+        }
+    }
+
+    Component {
+        id: networkWidget
+        Capsule {
+            NetworkButton {
+                active: bar.openPanel === "network"
+                onClicked: bar.toggle("network")
+            }
+        }
+    }
+
+    Component {
+        id: bluetoothWidget
+        Capsule {
+            visible: bluetoothBtn.visible
+
+            BluetoothButton {
+                id: bluetoothBtn
+                active: bar.openPanel === "bluetooth"
+                onClicked: bar.toggle("bluetooth")
+            }
+        }
+    }
+
+    Component {
+        id: notificationsWidget
+        Capsule {
+            // Lit while there are notifications not yet looked at.
+            StatusButton {
+                icon: Notifications.silent ? Theme.icon.bellOff : Theme.icon.bell
+                label: Notifications.unread > 0 ? String(Notifications.unread) : ""
+                tooltip: Notifications.silent ? "Notifications, do not disturb is on" : "Notifications"
+                active: bar.openPanel === "notifications"
+                highlighted: Notifications.unread > 0
+                dim: Notifications.silent
+                onClicked: bar.toggle("notifications")
+            }
+        }
+    }
+
+    Component {
+        id: awakeWidget
+        Capsule {
+            AwakeButton { idle: bar.idle }
+        }
+    }
+
+    Component {
+        id: batteryWidget
+        Capsule {
+            visible: batteryBtn.visible
+
+            BatteryButton { id: batteryBtn }
+        }
+    }
+
+    Component {
+        id: settingsWidget
+        Capsule {
+            StatusButton {
+                icon: Theme.icon.settings
+                tooltip: "Settings"
+                active: bar.openPanel === "settings"
+                onClicked: bar.toggle("settings")
+            }
+        }
+    }
+
+    Component {
+        id: powerWidget
+        Capsule {
+            StatusButton {
+                icon: Theme.icon.power
+                tooltip: "Power menu"
+                active: bar.openPanel === "power"
+                onClicked: bar.toggle("power")
+            }
+        }
+    }
+
+    Component {
+        id: launcherWidget
+        Capsule {
+            StatusButton {
+                icon: Theme.icon.apps
+                tooltip: "App launcher"
+                active: bar.openPanel === "launcher"
+                onClicked: bar.toggle("launcher")
+            }
+        }
+    }
+
+    Component {
+        id: activeWindowWidget
+        Capsule {
+            id: activeWindowCapsule
+            readonly property string windowTitle: Hyprland.activeToplevel?.title ?? ""
+            visible: windowTitle !== ""
+
+            Row {
+                leftPadding: Theme.xs
+                rightPadding: Theme.xs
+                spacing: Theme.xs
+
+                Icon {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: Theme.icon.window
+                    color: Theme.secondary
+                }
+
+                StyledText {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: activeWindowCapsule.windowTitle
+                    width: Math.min(implicitWidth, 240)
+                    elide: Text.ElideRight
+                }
+            }
+        }
+    }
+
+    Component {
+        id: themesWidget
+        Capsule {
+            StatusButton {
+                icon: Theme.icon.palette
+                tooltip: "Theme picker"
+                active: bar.openPanel === "themes"
+                onClicked: bar.toggle("themes")
+            }
+        }
+    }
+
+    Component {
+        id: wallpapersWidget
+        Capsule {
+            StatusButton {
+                icon: Theme.icon.wallpaper
+                tooltip: "Wallpaper picker"
+                active: bar.openPanel === "wallpapers"
+                onClicked: bar.toggle("wallpapers")
+            }
+        }
+    }
+
+    Component {
+        id: clipboardWidget
+        Capsule {
+            StatusButton {
+                icon: Theme.icon.clipboard
+                tooltip: "Clipboard"
+                active: bar.openPanel === "clipboard"
+                onClicked: bar.toggle("clipboard")
+            }
+        }
+    }
+
+    Component {
+        id: recordWidget
+        Capsule {
+            StatusButton {
+                icon: Theme.icon.recording
+                tooltip: bar.recording ? "Recording" : "Record screen"
+                active: bar.openPanel === "record"
+                highlighted: bar.recording
+                alert: bar.recording
+                onClicked: bar.toggle("record")
+            }
+        }
+    }
+
+    Component {
+        id: keybindsWidget
+        Capsule {
+            StatusButton {
+                icon: Theme.icon.keyboard
+                tooltip: "Keybindings"
+                active: bar.openPanel === "keybinds"
+                onClicked: bar.toggle("keybinds")
+            }
+        }
+    }
+
+    // ---- Bar zones ----------------------------------------------------------
     Row {
         id: leftGroup
         anchors { left: parent.left; leftMargin: Theme.barInset; verticalCenter: parent.verticalCenter }
         spacing: Theme.sm
 
-        Workspaces {
-            visible: Settings.showWorkspaces
-            monitor: Hyprland.monitorFor(bar.screen)
+        BarZone {
+            zone: "left"
         }
 
         // Shown while recording. Clicking it stops the recording.
@@ -99,17 +458,12 @@ PanelWindow {
                 onClicked: Quickshell.execDetached([Quickshell.env("HOME") + "/.local/bin/screen-record.sh", "stop"])
             }
         }
-
-
     }
 
-    Clock {
-        id: clock
+    BarZone {
+        id: centerGroup
         anchors.centerIn: parent
-        visible: Settings.showClock
-        use24Hour: Settings.clockFormat24h
-        active: bar.openPanel === "calendar"
-        onClicked: bar.toggle("calendar")
+        zone: "center"
     }
 
     // Slots sit beside the built-in groups, keeping their anchors intact.
@@ -123,7 +477,7 @@ PanelWindow {
         registry: bar.pluginRegistry
         bar: bar
         placement: "center"
-        anchors { left: clock.right; leftMargin: Theme.sm; verticalCenter: parent.verticalCenter }
+        anchors { left: centerGroup.right; leftMargin: Theme.sm; verticalCenter: parent.verticalCenter }
     }
     PluginSlot {
         registry: bar.pluginRegistry
@@ -132,7 +486,6 @@ PanelWindow {
         anchors { right: rightGroup.left; rightMargin: Theme.sm; verticalCenter: parent.verticalCenter }
     }
 
-    // Status items, grouped: audio, connectivity, power.
     Row {
         id: rightGroup
         anchors { right: parent.right; rightMargin: Theme.barInset; verticalCenter: parent.verticalCenter }
@@ -151,89 +504,12 @@ PanelWindow {
             }
         }
 
-        Capsule {
-            visible: Settings.showSystemStats
-
-            StatusButton {
-                id: systemButton
-                icon: Theme.icon.ram
-                label: `${Math.round(stats.memory * 100)}%`
-                tooltip: `CPU ${Math.round(stats.cpu * 100)}%, memory ${stats.memoryUsedGiB.toFixed(1)} of ${stats.memoryTotalGiB.toFixed(1)} GiB`
-                active: bar.openPanel === "system"
-                onClicked: bar.toggle("system")
-            }
-        }
-
-        Capsule {
-            AudioButton {
-                id: micButton
-                node: Pipewire.defaultAudioSource
-                levels: Theme.icon.mic
-                mutedIcon: Theme.icon.micMuted
-                name: "Microphone"
-                active: bar.openPanel === "mic"
-                onClicked: bar.toggle("mic")
-            }
-
-            AudioButton {
-                id: volumeButton
-                node: Pipewire.defaultAudioSink
-                levels: Theme.icon.volume
-                mutedIcon: Theme.icon.volumeMuted
-                name: "Volume"
-                active: bar.openPanel === "volume"
-                onClicked: bar.toggle("volume")
-            }
-        }
-
-        Capsule {
-            NetworkButton {
-                id: networkButton
-                active: bar.openPanel === "network"
-                onClicked: bar.toggle("network")
-            }
-
-            BluetoothButton {
-                id: bluetoothButton
-                active: bar.openPanel === "bluetooth"
-                onClicked: bar.toggle("bluetooth")
-            }
-        }
-
-        Capsule {
-            // Lit while there are notifications not yet looked at.
-            StatusButton {
-                icon: Notifications.silent ? Theme.icon.bellOff : Theme.icon.bell
-                label: Notifications.unread > 0 ? String(Notifications.unread) : ""
-                tooltip: Notifications.silent ? "Notifications, do not disturb is on" : "Notifications"
-                active: bar.openPanel === "notifications"
-                highlighted: Notifications.unread > 0
-                dim: Notifications.silent
-                onClicked: bar.toggle("notifications")
-            }
-
-            AwakeButton { idle: bar.idle }
-
-            BatteryButton {}
-
-            StatusButton {
-                id: settingsButton
-                icon: Theme.icon.settings
-                tooltip: "Settings"
-                active: bar.openPanel === "settings"
-                onClicked: bar.toggle("settings")
-            }
-
-            StatusButton {
-                id: powerButton
-                icon: Theme.icon.power
-                tooltip: "Power menu"
-                active: bar.openPanel === "power"
-                onClicked: bar.toggle("power")
-            }
+        BarZone {
+            zone: "right"
         }
     }
 
+    // ---- Panels and drawers -------------------------------------------------
     LauncherPanel {
         bar: bar
     }
@@ -242,11 +518,14 @@ PanelWindow {
         bar: bar
     }
 
-    // Anchored to the clock, which is what puts it at the top centre.
+    SettingsWindow {
+        bar: bar
+    }
+
     ClipboardPanel {
         bar: bar
         name: "clipboard"
-        anchorItem: clock
+        anchorItem: bar.anchorFor("clipboard")
     }
 
     OtherScreenCatcher { bar: bar }
@@ -256,7 +535,7 @@ PanelWindow {
     ImagePickerPanel {
         bar: bar
         name: "themes"
-        anchorItem: clock
+        anchorItem: bar.anchorFor("themes")
         title: "Theme"
         listCommand: ["sh", "-c", '"$HOME/.local/bin/hyprsimple-theme-picker.sh" | "$HOME/.local/bin/hyprsimple-thumbnails.sh"']
         currentCommand: ["sh", "-c", 'basename "$(dirname "$(dirname "$(readlink "$HOME/.config/hypr/theme-active.lua")")")"']
@@ -266,7 +545,7 @@ PanelWindow {
     ImagePickerPanel {
         bar: bar
         name: "wallpapers"
-        anchorItem: clock
+        anchorItem: bar.anchorFor("wallpapers")
         title: "Wallpaper"
         listCommand: ["sh", "-c", '"$HOME/.local/bin/hyprsimple-wallpaper-picker.sh" | "$HOME/.local/bin/hyprsimple-thumbnails.sh"']
         currentCommand: ["cat", Quickshell.env("HOME") + "/.cache/current_wallpaper_path"]
@@ -287,7 +566,7 @@ PanelWindow {
     CapturePanel {
         bar: bar
         name: "record"
-        anchorItem: clock
+        anchorItem: bar.anchorFor("record")
         title: bar.recording ? "Recording" : "Record"
         actionLabel: "Start recording"
         running: bar.recording
@@ -306,27 +585,27 @@ PanelWindow {
     KeybindsPanel {
         bar: bar
         name: "keybinds"
-        anchorItem: clock
+        anchorItem: bar.anchorFor("keybinds")
         listCommand: [Quickshell.env("HOME") + "/.local/bin/show-keybindings.sh", "--list"]
     }
 
     CalendarPanel {
         bar: bar
         name: "calendar"
-        anchorItem: clock
+        anchorItem: bar.anchorFor("clock")
     }
 
     SystemPanel {
         bar: bar
         name: "system"
-        anchorItem: systemButton
+        anchorItem: bar.widgetAnchors["system"] ?? bar.widgetAnchors["cpu"] ?? centerAnchor
         stats: bar.stats
     }
 
     AudioPanel {
         bar: bar
         name: "mic"
-        anchorItem: micButton
+        anchorItem: bar.anchorFor("mic")
         output: false
         title: "Microphone"
         levels: Theme.icon.mic
@@ -336,7 +615,7 @@ PanelWindow {
     AudioPanel {
         bar: bar
         name: "volume"
-        anchorItem: volumeButton
+        anchorItem: bar.anchorFor("volume")
         output: true
         title: "Volume"
         levels: Theme.icon.volume
@@ -346,24 +625,18 @@ PanelWindow {
     NetworkPanel {
         bar: bar
         name: "network"
-        anchorItem: networkButton
+        anchorItem: bar.anchorFor("network")
     }
 
     BluetoothPanel {
         bar: bar
         name: "bluetooth"
-        anchorItem: bluetoothButton
-    }
-
-    SettingsWindow {
-        bar: bar
-        name: "settings"
-        anchorItem: settingsButton
+        anchorItem: bar.anchorFor("bluetooth")
     }
 
     PowerPanel {
         bar: bar
         name: "power"
-        anchorItem: powerButton
+        anchorItem: bar.anchorFor("power")
     }
 }

@@ -119,6 +119,7 @@ Singleton {
     // The app launcher sidebar: its width, the height of one app row and its icon,
     // and how far Page Up and Page Down move.
     readonly property int sidebarWidth: 380
+    readonly property int settingsWidth: 620
     readonly property int appRowHeight: 48
     readonly property int appIconSize: 28
     readonly property int pageStep: 6
@@ -230,7 +231,16 @@ Singleton {
         gamepad: "sports_esports",
         phone: "smartphone",
         laptop: "computer",
-        monitor: "tv"
+        monitor: "tv",
+        wallpaper: "wallpaper",
+        palette: "palette",
+        widgets: "grid_view",
+        apps: "apps",
+        window: "web_asset",
+        clipboard: "content_paste",
+        tune: "tune",
+        close: "close",
+        check: "check"
     })
 
     // strength is 0 to 1.

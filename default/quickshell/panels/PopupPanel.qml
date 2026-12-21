@@ -71,7 +71,9 @@ PanelWindow {
 
     // Center under the anchor button, clamped so the flares stay on screen.
     function place() {
-        const center = anchorItem.mapToItem(null, anchorItem.width / 2, 0).x
+        const center = (anchorItem && anchorItem.visible && anchorItem.width > 0)
+            ? anchorItem.mapToItem(null, anchorItem.width / 2, 0).x
+            : screen.width / 2
         const edge = Theme.panelRadius + Theme.gap
         leftEdge = Math.max(edge, Math.min(center - panelWidth / 2, screen.width - panelWidth - edge))
     }
