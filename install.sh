@@ -1,7 +1,6 @@
 #!/bin/bash
 # Hyprsimple Fajr installer — thin orchestrator.
-# Behavior-preserving refactor. Full original logic lives in install/*.sh modules
-# and install/original-install.sh.bak for reference.
+# Behavior-preserving refactor. Hardware logic lives in dedicated modules.
 
 set -eEo pipefail
 
@@ -57,9 +56,17 @@ preflight
 source "$DOTFILES_DIR/install/packages.sh"
 install_default_packages
 
-# shellcheck source=install/hardware.sh
-source "$DOTFILES_DIR/install/hardware.sh"
-run_hardware_detection
+# shellcheck source=install/nvidia.sh
+source "$DOTFILES_DIR/install/nvidia.sh"
+run_nvidia_setup
+
+# shellcheck source=install/intel.sh
+source "$DOTFILES_DIR/install/intel.sh"
+run_intel_setup
+
+# shellcheck source=install/vulkan.sh
+source "$DOTFILES_DIR/install/vulkan.sh"
+run_vulkan_setup
 
 # shellcheck source=install/system.sh
 source "$DOTFILES_DIR/install/system.sh"
@@ -69,7 +76,6 @@ setup_services
 source "$DOTFILES_DIR/install/config.sh"
 install_full_config
 
-# Theme initialization
 if [[ -x "$HOME/.local/bin/theme-switcher.sh" ]]; then
   DEFAULT_THEME="hyprsimple"
   echo -e "${YELLOW}Initializing Theme Manager (Default: ${DEFAULT_THEME})...${NC}"
@@ -78,7 +84,6 @@ if [[ -x "$HOME/.local/bin/theme-switcher.sh" ]]; then
   echo -e "${GREEN}Theme initialized${NC}"
 fi
 
-# Shell integration
 if [[ -x "$HOME/.local/bin/terminal.sh" ]]; then
   echo -e "${YELLOW}Configuring shell integration...${NC}"
   bash "$HOME/.local/bin/terminal.sh" || true
