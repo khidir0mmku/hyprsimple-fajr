@@ -3,7 +3,8 @@
 -- these defaults. Adding a key here reaches every user without a migration.
 local M = {}
 M.terminal = "ghostty"
-M.fileManager = "nautilus"
+M.fileManager = "fileman"
+M.editor = "zeditor"
 -- The bar, and the command that opens one of its panels by name. The app
 -- launcher, the power menu and the sound menu are panels of the bar.
 M.bar = (os.getenv("HYPRSIMPLE_PATH") or (os.getenv("HOME") .. "/.local/share/hyprsimple")) .. "/default/quickshell"
