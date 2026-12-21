@@ -1,0 +1,79 @@
+#!/bin/bash
+# Fajr Extras CLI
+set -euo pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+EXTRAS_ROOT="$SCRIPT_DIR/../extras"
+
+# shellcheck source=../extras/lib/catalog.sh
+source "$EXTRAS_ROOT/lib/catalog.sh"
+# shellcheck source=../extras/lib/package-manager.sh
+source "$EXTRAS_ROOT/lib/package-manager.sh"
+# shellcheck source=../extras/lib/installer.sh
+source "$EXTRAS_ROOT/lib/installer.sh"
+
+usage() {
+  cat <<'EOF'
+Usage: fajr-extras <command> [args]
+
+Commands:
+  list                List all packages in all categories
+  categories          List categories
+  list <category>     List packages in a category
+  install <package>   Install a package from the catalog
+  remove <package>    Remove a package
+  install-fileman     Install Fileman (external script)
+  install-fluent      Install Fluent icon theme (external)
+  install-hyprmod     Install HyprMod (external, asks confirmation)
+
+Only packages listed in extras/catalog/ can be installed with 'install'.
+EOF
+}
+
+cmd="${1:-}"
+shift || true
+
+case "$cmd" in
+  list)
+    if [[ $# -eq 0 ]]; then
+      for cat in $(list_categories); do
+        echo "== $cat =="
+        list_packages "$cat" | while read -r p; do
+          status=$(is_installed "$p" && echo "[installed]" || echo "")
+          printf '  %s %s\n' "$p" "$status"
+        done
+      done
+    else
+      list_packages "$1" | while read -r p; do
+        status=$(is_installed "$p" && echo "[installed]" || echo "")
+        printf '%s %s\n' "$p" "$status"
+      done
+    fi
+    ;;
+  categories)
+    list_categories
+    ;;
+  install)
+    [[ $# -eq 1 ]] || { usage; exit 1; }
+    pkg="$1"
+    # Verify it is in some catalog
+    found=false
+    for cat in $(list_categories); do
+      if list_packages "$cat" | grep -qx "$pkg"; then
+        found=true
+        break
+      fi
+    done
+    $found || { echo "Package not in Fajr Extras catalog: $pkg" >&2; exit 1; }
+    install_pkg "$pkg"
+    ;;
+  remove)
+    [[ $# -eq 1 ]] || { usage; exit 1; }
+    remove_pkg "$1"
+    ;;
+  install-fileman) install_fileman ;;
+  install-fluent) install_fluent_icons ;;
+  install-hyprmod) install_hyprmod ;;
+  "" | -h | --help) usage ;;
+  *) echo "Unknown command: $cmd" >&2; usage; exit 1 ;;
+esac
