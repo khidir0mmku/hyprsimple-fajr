@@ -21,27 +21,6 @@ if command -v starship >/dev/null 2>&1; then
   eval "$(starship init bash)"
 fi
 
-# yazi configuration
-y() {
-  if command -v yazi >/dev/null 2>&1; then
-    local tmp
-    tmp="$(mktemp -t "yazi-cwd.XXXXXX")"
-    local cwd
-    yazi "$@" --cwd-file="$tmp"
-    IFS= read -r -d '' cwd <"$tmp"
-    # Clean up unconditionally, and still report a failed cd. The old form
-    # ended the chain with `|| return`, which fired on every exit that did not
-    # change directory and skipped the cleanup, leaving a yazi-cwd file behind
-    # in /tmp each time.
-    local rc=0
-    if [ -n "$cwd" ] && [ "$cwd" != "$PWD" ]; then
-      builtin cd -- "$cwd" || rc=$?
-    fi
-    rm -f -- "$tmp"
-    return "$rc"
-  fi
-}
-
 # Hitory configuration
 HISTSIZE=10000
 HISTFILESIZE=20000
@@ -51,19 +30,6 @@ shopt -s checkwinsize
 PS1='[\u@\h \W]\$ '
 
 # lsd reads ls flags, so ls stays ls with nicer output.
-#
-# grep has no alias at all. It used to be aliased to rg, which is not a drop in
-# for it and does not claim to be. Its -r is --replace, not --recursive, so
-#
-#   grep -r hello .
-#
-# searched for the regex . and replaced every character it matched, printing
-# hellohellohellohello... and exiting 0. rg also skips anything .gitignore
-# excludes and every hidden file, so a plain grep inside a repository quietly
-# missed files grep would have found. Both failures look like results.
-#
-# grep is grep and rg is rg. Both are installed, and each keeps the flags its
-# own documentation describes.
 alias ls='lsd'
 alias ffile='~/.local/bin/search.sh'
 alias fany='~/.local/bin/search-by-keyword.sh'
@@ -93,3 +59,4 @@ alias fajr-theme-picker='~/.local/bin/hyprsimple-theme-picker.sh'
 alias fajr-record-menu='~/.local/bin/hyprsimple-record-menu.sh'
 alias fajr-clipboard-menu='~/.local/bin/hyprsimple-clipboard-menu.sh'
 alias fajr-uninstall='~/.local/bin/hyprsimple-uninstall.sh'
+alias fajr-extras='~/.local/bin/fajr-extras'
