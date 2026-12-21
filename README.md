@@ -27,6 +27,40 @@ Built upon the original foundation, Fajr aims to introduce new ideas, improvemen
 - **Innovation** — Introduce new features and improvements.
 - **Independence** — Follow our own development direction.
 
+## Default applications
+
+- Terminal: Ghostty
+- Editor: Zed (`zeditor`)
+- File manager: Fileman (installed clean with portal)
+- Browser: Firefox
+- Icons: Fluent (application icons only; Quickshell/bar icons stay Fajr's own)
+- Shell prompt: Starship
+- System info: Fastfetch
+
+## Fajr Extras
+
+Optional packages that are **not** installed by default. Install them anytime with:
+
+```bash
+fajr-extras list
+fajr-extras install btop
+fajr-extras remove btop
+```
+
+Recommended extras (btop, nwg-look, HyprMod) can be offered during install. They remain in the catalog and are detected if already present.
+
+See `extras/README.md` for the full catalog.
+
+## Installation notes
+
+After the main package install, run:
+
+```bash
+./bin/fajr-post-install
+```
+
+This installs Fileman, Fluent icons, and optionally the recommended extras.
+
 ## 🌐 Website & Documentation
 
 Documentation, project information, and future installation guides will be provided through the official website.
