@@ -1,8 +1,10 @@
 import QtQuick
 import Quickshell
+import Quickshell.Bluetooth
 import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Services.Pipewire
+import Quickshell.Services.UPower
 import qs.plugins
 import qs.theme
 import qs.components
@@ -135,7 +137,7 @@ PanelWindow {
         id: zoneRow
 
         required property string zone
-        readonly property var widgetIds: Settings.barLayout[zone] ?? []
+        readonly property var widgetIds: Settings.barLayout?.[zone] ?? []
 
         spacing: Theme.sm
         visible: widgetIds.length > 0
@@ -152,9 +154,12 @@ PanelWindow {
 
                 active: true
                 sourceComponent: bar.widgetComponent(modelData)
-                visible: item !== null && item.visible
-                width: visible ? implicitWidth : 0
-                height: visible ? implicitHeight : 0
+                visible: modelData === "mic" ? Pipewire.defaultAudioSource !== null
+                    : modelData === "volume" ? Pipewire.defaultAudioSink !== null
+                    : modelData === "bluetooth" ? Bluetooth.defaultAdapter !== null
+                    : modelData === "battery" ? (UPower.displayDevice?.isLaptopBattery ?? false)
+                    : modelData === "activeWindow" ? (Hyprland.activeToplevel?.title ?? "") !== ""
+                    : true
 
                 function syncAnchor() {
                     if (registeredItem && registeredId !== "") {
@@ -224,10 +229,7 @@ PanelWindow {
     Component {
         id: micWidget
         Capsule {
-            visible: micBtn.visible
-
             AudioButton {
-                id: micBtn
                 node: Pipewire.defaultAudioSource
                 levels: Theme.icon.mic
                 mutedIcon: Theme.icon.micMuted
@@ -241,10 +243,7 @@ PanelWindow {
     Component {
         id: volumeWidget
         Capsule {
-            visible: volumeBtn.visible
-
             AudioButton {
-                id: volumeBtn
                 node: Pipewire.defaultAudioSink
                 levels: Theme.icon.volume
                 mutedIcon: Theme.icon.volumeMuted
@@ -268,10 +267,7 @@ PanelWindow {
     Component {
         id: bluetoothWidget
         Capsule {
-            visible: bluetoothBtn.visible
-
             BluetoothButton {
-                id: bluetoothBtn
                 active: bar.openPanel === "bluetooth"
                 onClicked: bar.toggle("bluetooth")
             }
@@ -304,9 +300,7 @@ PanelWindow {
     Component {
         id: batteryWidget
         Capsule {
-            visible: batteryBtn.visible
-
-            BatteryButton { id: batteryBtn }
+            BatteryButton {}
         }
     }
 
@@ -351,7 +345,6 @@ PanelWindow {
         Capsule {
             id: activeWindowCapsule
             readonly property string windowTitle: Hyprland.activeToplevel?.title ?? ""
-            visible: windowTitle !== ""
 
             Row {
                 leftPadding: Theme.xs
@@ -525,7 +518,7 @@ PanelWindow {
     ClipboardPanel {
         bar: bar
         name: "clipboard"
-        anchorItem: bar.anchorFor("clipboard")
+        anchorItem: bar.widgetAnchors["clipboard"] ?? centerAnchor
     }
 
     OtherScreenCatcher { bar: bar }
@@ -535,7 +528,7 @@ PanelWindow {
     ImagePickerPanel {
         bar: bar
         name: "themes"
-        anchorItem: bar.anchorFor("themes")
+        anchorItem: bar.widgetAnchors["themes"] ?? centerAnchor
         title: "Theme"
         listCommand: ["sh", "-c", '"$HOME/.local/bin/hyprsimple-theme-picker.sh" | "$HOME/.local/bin/hyprsimple-thumbnails.sh"']
         currentCommand: ["sh", "-c", 'basename "$(dirname "$(dirname "$(readlink "$HOME/.config/hypr/theme-active.lua")")")"']
@@ -545,7 +538,7 @@ PanelWindow {
     ImagePickerPanel {
         bar: bar
         name: "wallpapers"
-        anchorItem: bar.anchorFor("wallpapers")
+        anchorItem: bar.widgetAnchors["wallpapers"] ?? centerAnchor
         title: "Wallpaper"
         listCommand: ["sh", "-c", '"$HOME/.local/bin/hyprsimple-wallpaper-picker.sh" | "$HOME/.local/bin/hyprsimple-thumbnails.sh"']
         currentCommand: ["cat", Quickshell.env("HOME") + "/.cache/current_wallpaper_path"]
@@ -566,7 +559,7 @@ PanelWindow {
     CapturePanel {
         bar: bar
         name: "record"
-        anchorItem: bar.anchorFor("record")
+        anchorItem: bar.widgetAnchors["record"] ?? centerAnchor
         title: bar.recording ? "Recording" : "Record"
         actionLabel: "Start recording"
         running: bar.recording
@@ -585,14 +578,14 @@ PanelWindow {
     KeybindsPanel {
         bar: bar
         name: "keybinds"
-        anchorItem: bar.anchorFor("keybinds")
+        anchorItem: bar.widgetAnchors["keybinds"] ?? centerAnchor
         listCommand: [Quickshell.env("HOME") + "/.local/bin/show-keybindings.sh", "--list"]
     }
 
     CalendarPanel {
         bar: bar
         name: "calendar"
-        anchorItem: bar.anchorFor("clock")
+        anchorItem: bar.widgetAnchors["clock"] ?? centerAnchor
     }
 
     SystemPanel {
@@ -605,7 +598,7 @@ PanelWindow {
     AudioPanel {
         bar: bar
         name: "mic"
-        anchorItem: bar.anchorFor("mic")
+        anchorItem: bar.widgetAnchors["mic"] ?? centerAnchor
         output: false
         title: "Microphone"
         levels: Theme.icon.mic
@@ -615,7 +608,7 @@ PanelWindow {
     AudioPanel {
         bar: bar
         name: "volume"
-        anchorItem: bar.anchorFor("volume")
+        anchorItem: bar.widgetAnchors["volume"] ?? centerAnchor
         output: true
         title: "Volume"
         levels: Theme.icon.volume
@@ -625,18 +618,18 @@ PanelWindow {
     NetworkPanel {
         bar: bar
         name: "network"
-        anchorItem: bar.anchorFor("network")
+        anchorItem: bar.widgetAnchors["network"] ?? centerAnchor
     }
 
     BluetoothPanel {
         bar: bar
         name: "bluetooth"
-        anchorItem: bar.anchorFor("bluetooth")
+        anchorItem: bar.widgetAnchors["bluetooth"] ?? centerAnchor
     }
 
     PowerPanel {
         bar: bar
         name: "power"
-        anchorItem: bar.anchorFor("power")
+        anchorItem: bar.widgetAnchors["power"] ?? centerAnchor
     }
 }

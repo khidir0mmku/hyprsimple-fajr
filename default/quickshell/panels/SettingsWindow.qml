@@ -15,7 +15,7 @@ SidePanel {
 
     name: "settings"
     edge: "right"
-    panelWidth: Math.min(Theme.settingsWidth, Math.max(Theme.sidebarWidth, (bar.screen?.width ?? Theme.settingsWidth) - 80))
+    panelWidth: Math.min(Theme.settingsWidth, Math.max(Theme.sidebarWidth, (bar?.screen?.width ?? Theme.settingsWidth) - 80))
 
     readonly property var categories: [
         { key: "bar", label: "Bar", subtitle: "Layout, appearance & widgets", icon: Theme.icon.widgets },
@@ -47,19 +47,19 @@ SidePanel {
     property bool resetArmed: false
 
     readonly property var activeCategoryMeta: categories.find(c => c.key === activeCategory) ?? categories[0]
-    readonly property int totalActiveWidgets: Settings.barLayout.left.length + Settings.barLayout.center.length + Settings.barLayout.right.length
-    readonly property var activeZoneWidgets: Settings.barLayout[activeZone] ?? []
+    readonly property int totalActiveWidgets: (Settings.barLayout?.left?.length ?? 0) + (Settings.barLayout?.center?.length ?? 0) + (Settings.barLayout?.right?.length ?? 0)
+    readonly property var activeZoneWidgets: Settings.barLayout?.[activeZone] ?? []
     readonly property var zoneOptions: [
-        { value: "left", label: `Left (${Settings.barLayout.left.length})` },
-        { value: "center", label: `Center (${Settings.barLayout.center.length})` },
-        { value: "right", label: `Right (${Settings.barLayout.right.length})` }
+        { value: "left", label: `Left (${Settings.barLayout?.left?.length ?? 0})` },
+        { value: "center", label: `Center (${Settings.barLayout?.center?.length ?? 0})` },
+        { value: "right", label: `Right (${Settings.barLayout?.right?.length ?? 0})` }
     ]
     readonly property string activeZoneLabel: {
         const match = zoneMeta.find(z => z.key === activeZone)
         return match ? match.label : "Right"
     }
     readonly property var availableWidgets: {
-        const query = widgetFilter.text.trim().toLowerCase()
+        const query = (widgetFilter?.text ?? "").trim().toLowerCase()
         return Settings.barWidgets.filter(w => {
             if (Settings.hasWidget(w.id)) return false
             if (query === "") return true
@@ -69,7 +69,7 @@ SidePanel {
         })
     }
     readonly property string effectiveWallpaperPath: {
-        const typed = wallpaperInput.text.trim()
+        const typed = (wallpaperInput?.text ?? "").trim()
         return typed !== "" ? typed : cachedWallpaperPath
     }
     readonly property string wallpaperFileName: {
@@ -187,7 +187,7 @@ SidePanel {
     component Card: Rectangle {
         default property alias content: inner.data
 
-        width: parent.width
+        width: parent ? parent.width : 0
         implicitHeight: inner.implicitHeight + 2 * Theme.md
         radius: Theme.radius
         color: Theme.surface
@@ -615,12 +615,12 @@ SidePanel {
 
                                         required property string modelData
                                         required property int index
-                                        readonly property var meta: Settings.widgetMeta(modelData) ?? {
+                                        readonly property var meta: Settings.widgetMeta(modelData) ?? ({
                                             id: modelData,
                                             label: modelData,
                                             description: "",
                                             icon: Theme.icon.widgets
-                                        }
+                                        })
                                         readonly property bool canMoveUp: index > 0
                                         readonly property bool canMoveDown: index < panel.activeZoneWidgets.length - 1
 

@@ -73,7 +73,7 @@ Singleton {
     readonly property string barPosition: (data.bar?.position === "bottom") ? "bottom" : "top"
     readonly property int barHeight: {
         const raw = Number(data.bar?.height)
-        return Number.isFinite(raw) ? Math.max(28, Math.min(48, Math.round(raw))) : defaults.bar.height
+        return Number.isFinite(raw) ? Math.max(28, Math.min(48, Math.round(raw))) : 36
     }
     readonly property bool clockFormat24h: data.bar?.clockFormat24h !== false
     readonly property var barLayout: sanitizeLayout(data.bar?.layout, data.bar)
@@ -98,12 +98,20 @@ Singleton {
 
     function hasWidget(widgetId) {
         const layout = barLayout
-        return layout.left.includes(widgetId)
-            || layout.center.includes(widgetId)
-            || layout.right.includes(widgetId)
+        if (!layout) return false
+        return (layout.left ?? []).includes(widgetId)
+            || (layout.center ?? []).includes(widgetId)
+            || (layout.right ?? []).includes(widgetId)
     }
 
     function sanitizeLayout(rawLayout, legacyBar) {
+        if (!Array.isArray(root.barWidgets) || !root.defaultBarLayout) {
+            return {
+                left: ["workspaces"],
+                center: ["clock"],
+                right: ["system", "mic", "volume", "network", "bluetooth", "notifications", "awake", "battery", "settings", "power"]
+            }
+        }
         const known = {}
         for (const w of barWidgets) known[w.id] = true
 
