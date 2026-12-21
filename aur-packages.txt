@@ -1,8 +1,3 @@
-# AUR Packages
-yaru-icon-theme
-wl-mirror
+# AUR packages that remain required by default
+# (most previous AUR items moved to Fajr Extras or removed)
 wl-screenrec-git
-imagemagick
-hyprshutdown
-hyprqt6engine
-noise-suppression-for-voice
