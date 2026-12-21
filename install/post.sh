@@ -75,6 +75,7 @@ run_post_install() {
 
   if pgrep -x Hyprland >/dev/null 2>&1; then
     hyprctl reload >/dev/null 2>&1 || true
+    hyprctl setcursor Bibata-Modern-Ice 24 >/dev/null 2>&1 || true
     if [[ -f "$HOME/.local/bin/hyprsimple-restart-bar.sh" ]]; then
       echo -e "${YELLOW}Starting the bar...${NC}"
       bash "$HOME/.local/bin/hyprsimple-restart-bar.sh" || true

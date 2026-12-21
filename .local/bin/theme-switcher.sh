@@ -234,12 +234,13 @@ set_session_env() {
   mv "$tmp" "$file"
 }
 
-# A cursor theme is a directory with a cursors/ subdirectory in one of the
-# icon paths. Anything else is a name, not a theme.
+# A cursor theme is a directory with a cursors/ subdirectory (XCursor) or a
+# manifest.hl file (Hyprcursor) in one of the icon paths. Anything else is a
+# name, not a theme.
 cursor_theme_exists() {
   local name="$1" dir
   for dir in "$HOME/.local/share/icons" "$HOME/.icons" /usr/share/icons; do
-    [[ -d $dir/$name/cursors ]] && return 0
+    [[ -d $dir/$name/cursors || -f $dir/$name/manifest.hl ]] && return 0
   done
   return 1
 }

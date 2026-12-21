@@ -12,6 +12,15 @@ local vars = require("default.hypr.vars")
 -- hyprsimple drop-in raising Restart to always. install.sh enables it.
 
 hl.on("hyprland.start", function()
+  -- Slow-app-launch fix: import env into systemd + dbus before uwsm apps start
+  -- so Quickshell and autostarted apps inherit XCURSOR/HYPRCURSOR settings.
+  hl.exec_cmd([[sh -c 'systemctl --user import-environment $(env | cut -d= -f1)']])
+  hl.exec_cmd("dbus-update-activation-environment --systemd --all")
+
+  -- Ensure compositor and GTK cursor theme match the session default even
+  -- after a fresh TTY install where D-Bus/Hyprland were not running yet.
+  hl.exec_cmd([[sh -c 'theme="${HYPRCURSOR_THEME:-${XCURSOR_THEME:-Bibata-Modern-Ice}}"; size="${HYPRCURSOR_SIZE:-${XCURSOR_SIZE:-24}}"; for d in "$HOME/.local/share/icons" "$HOME/.icons" /usr/share/icons; do if [ -d "$d/$theme/cursors" ] || [ -f "$d/$theme/manifest.hl" ]; then hyprctl setcursor "$theme" "$size" >/dev/null 2>&1; gsettings set org.gnome.desktop.interface cursor-theme "$theme" >/dev/null 2>&1; gsettings set org.gnome.desktop.interface cursor-size "$size" >/dev/null 2>&1; break; fi; done']])
+
   local function quote(value) return "'" .. value:gsub("'", "'\\''") .. "'" end
   local imports = vars.bar .. (os.getenv("QML_IMPORT_PATH") and (":" .. os.getenv("QML_IMPORT_PATH")) or "")
   hl.exec_cmd("env " .. quote("QML_IMPORT_PATH=" .. imports) .. " uwsm app -- qs -p " .. quote(vars.bar))
@@ -23,14 +32,6 @@ hl.on("hyprland.start", function()
   -- apply, not on: the flag records what you chose, and login restores it
   -- rather than overriding it.
   hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/toggle-live-wallpaper.sh apply")
-
-  -- Ensure compositor and GTK cursor theme match the session default even
-  -- after a fresh TTY install where D-Bus/Hyprland were not running yet.
-  hl.exec_cmd([[sh -c 'theme="${XCURSOR_THEME:-Bibata-Modern-Ice}"; size="${XCURSOR_SIZE:-24}"; for d in "$HOME/.local/share/icons" "$HOME/.icons" /usr/share/icons; do if [ -d "$d/$theme/cursors" ]; then hyprctl setcursor "$theme" "$size" >/dev/null 2>&1; gsettings set org.gnome.desktop.interface cursor-theme "$theme" >/dev/null 2>&1; gsettings set org.gnome.desktop.interface cursor-size "$size" >/dev/null 2>&1; break; fi; done']])
-
-  -- Slow-app-launch fix: import env into systemd + dbus
-  hl.exec_cmd([[sh -c 'systemctl --user import-environment $(env | cut -d= -f1)']])
-  hl.exec_cmd("dbus-update-activation-environment --systemd --all")
 end)
 
 -- Mirror the laptop screen onto an external display as soon as one appears,

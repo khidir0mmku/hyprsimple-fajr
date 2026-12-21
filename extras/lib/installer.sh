@@ -22,25 +22,46 @@ install_fluent_icons() {
 install_bibata_cursor() {
   local dest="$HOME/.local/share/icons"
   local legacy_dest="$HOME/.icons"
-  if [[ -d "$dest/Bibata-Modern-Ice/cursors" ]]; then
-    mkdir -p "$legacy_dest"
+  local theme_dir="$dest/Bibata-Modern-Ice"
+  local need_xcursor=0
+  local need_hyprcursor=0
+
+  [[ -d "$theme_dir/cursors" ]] || need_xcursor=1
+  [[ -f "$theme_dir/manifest.hl" && -d "$theme_dir/hyprcursors" ]] || need_hyprcursor=1
+
+  mkdir -p "$dest" "$legacy_dest"
+
+  if (( !need_xcursor && !need_hyprcursor )); then
     [[ -e "$legacy_dest/Bibata-Modern-Ice" || -L "$legacy_dest/Bibata-Modern-Ice" ]] || \
-      ln -sfn "$dest/Bibata-Modern-Ice" "$legacy_dest/Bibata-Modern-Ice"
-    echo "Bibata-Modern-Ice cursor theme is already installed."
+      ln -sfn "$theme_dir" "$legacy_dest/Bibata-Modern-Ice"
+    echo "Bibata-Modern-Ice cursor theme (XCursor + Hyprcursor) is already installed."
     return 0
   fi
-  mkdir -p "$dest" "$legacy_dest"
+
   local tmp
   tmp=$(mktemp -d)
-  if ! curl -fsSL "https://github.com/ful1e5/Bibata_Cursor/releases/latest/download/Bibata-Modern-Ice.tar.xz" -o "$tmp/Bibata-Modern-Ice.tar.xz" ||
-     ! tar -xJf "$tmp/Bibata-Modern-Ice.tar.xz" -C "$dest"; then
-    rm -rf "$tmp"
-    return 1
+
+  if (( need_xcursor )); then
+    if ! curl -fsSL "https://github.com/ful1e5/Bibata_Cursor/releases/latest/download/Bibata-Modern-Ice.tar.xz" -o "$tmp/Bibata-Modern-Ice.tar.xz" ||
+       ! tar -xJf "$tmp/Bibata-Modern-Ice.tar.xz" -C "$dest"; then
+      rm -rf "$tmp"
+      return 1
+    fi
   fi
+
+  if (( need_hyprcursor )); then
+    mkdir -p "$theme_dir"
+    if ! curl -fsSL "https://github.com/LOSEARDES77/Bibata-Cursor-hyprcursor/releases/latest/download/hypr_Bibata-Modern-Ice.tar.gz" -o "$tmp/hypr_Bibata-Modern-Ice.tar.gz" ||
+       ! tar -xzf "$tmp/hypr_Bibata-Modern-Ice.tar.gz" -C "$theme_dir"; then
+      rm -rf "$tmp"
+      return 1
+    fi
+  fi
+
   rm -rf "$tmp"
   [[ -e "$legacy_dest/Bibata-Modern-Ice" || -L "$legacy_dest/Bibata-Modern-Ice" ]] || \
-    ln -sfn "$dest/Bibata-Modern-Ice" "$legacy_dest/Bibata-Modern-Ice"
-  echo "Bibata-Modern-Ice cursor theme installed."
+    ln -sfn "$theme_dir" "$legacy_dest/Bibata-Modern-Ice"
+  echo "Bibata-Modern-Ice cursor theme (XCursor + Hyprcursor) installed."
 }
 
 install_hyprmod() {

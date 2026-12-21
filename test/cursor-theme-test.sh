@@ -213,11 +213,18 @@ switch_to withcursor
 check "an icon directory with no cursors subdirectory is refused too" \
   "$(env_file | grep -c '^export XCURSOR_THEME=NotACursorTheme$')" "0"
 
-# And the refusal is not blanket: adding the subdirectory makes it acceptable.
+# And the refusal is not blanket: adding cursors/ or manifest.hl makes it acceptable.
 mkdir -p "$HOME_DIR/.local/share/icons/NotACursorTheme/cursors"
 switch_to withcursor
 check "and accepted once it has one, so the check is about cursors/ and not the name" \
   "$(env_file | grep -c '^export XCURSOR_THEME=NotACursorTheme$')" "1"
+
+mkdir -p "$HOME_DIR/.local/share/icons/HyprOnlyCursor"
+printf 'name = HyprOnlyCursor\n' >"$HOME_DIR/.local/share/icons/HyprOnlyCursor/manifest.hl"
+printf 'HyprOnlyCursor\n' >"$HOME_DIR/.config/hypr/themes/withcursor/cursor-theme"
+switch_to withcursor
+check "a hyprcursor theme with manifest.hl is accepted too" \
+  "$(env_file | grep -c '^export HYPRCURSOR_THEME=HyprOnlyCursor$')" "1"
 
 # ---- every shipped theme names a cursor theme that could exist ---------------
 #

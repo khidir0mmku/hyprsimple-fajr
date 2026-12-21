@@ -17,10 +17,18 @@
 -- ~/.XCompose and sets kb_options, and both work without this line.
 
 -- Default cursor theme and size when not already provided by uwsm/env.
-hl.env("XCURSOR_THEME", os.getenv("XCURSOR_THEME") or "Bibata-Modern-Ice")
-hl.env("XCURSOR_SIZE", os.getenv("XCURSOR_SIZE") or "24")
-hl.env("HYPRCURSOR_THEME", os.getenv("HYPRCURSOR_THEME") or "Bibata-Modern-Ice")
-hl.env("HYPRCURSOR_SIZE", os.getenv("HYPRCURSOR_SIZE") or "24")
+local function env_or(name, fallback)
+  local val = os.getenv(name)
+  if val == nil or val == "" then
+    return fallback
+  end
+  return val
+end
+
+hl.env("XCURSOR_THEME", env_or("XCURSOR_THEME", "Bibata-Modern-Ice"))
+hl.env("XCURSOR_SIZE", env_or("XCURSOR_SIZE", "24"))
+hl.env("HYPRCURSOR_THEME", env_or("HYPRCURSOR_THEME", "Bibata-Modern-Ice"))
+hl.env("HYPRCURSOR_SIZE", env_or("HYPRCURSOR_SIZE", "24"))
 
 hl.config({
   xwayland = {
