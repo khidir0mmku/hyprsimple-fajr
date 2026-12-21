@@ -20,4 +20,5 @@ hl.bind("SUPER + SHIFT + B", hl.dsp.exec_cmd(vars.barPanel .. "bluetooth"),     
 hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd(vars.barPanel .. "notifications"),                 { description = "Notifications (panel)" })
 hl.bind("SUPER + C",         hl.dsp.exec_cmd(vars.barPanel .. "calendar"),                      { description = "Calendar (panel)" })
 hl.bind("SUPER + I",         hl.dsp.exec_cmd(vars.barPanel .. "system"),                        { description = "System (panel)" })
+hl.bind("SUPER + comma",     hl.dsp.exec_cmd(vars.barPanel .. "settings"),                      { description = "Settings (panel)" })
 hl.bind("SUPER + slash",    hl.dsp.exec_cmd(home .. "/.local/bin/show-keybindings.sh"),        { description = "Show Keybindings" })

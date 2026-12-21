@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.theme
 import qs.components
+import qs.system
 
 // A drawer the full height of the screen below the bar, sliding in from the left or
 // the right edge. The launcher and the notification history are built on it, and
@@ -83,7 +84,8 @@ PanelWindow {
     screen: bar.screen
     visible: open || closing.running
     anchors { top: true; bottom: true; left: true; right: true }
-    margins.top: Theme.barHeight
+    margins.top: Settings.barPosition === "bottom" ? 0 : Settings.barHeight
+    margins.bottom: Settings.barPosition === "bottom" ? Settings.barHeight : 0
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     // No input while closing, so what is underneath can be clicked at once.

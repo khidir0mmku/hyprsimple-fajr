@@ -4,6 +4,7 @@ import Quickshell
 import Quickshell.Wayland
 import qs.theme
 import qs.components
+import qs.system
 
 // Card that grows out of the bar under a bar button, in the bar's own color, joined to it
 // by two flared corners. It lives in a transparent window covering everything below the
@@ -99,7 +100,8 @@ PanelWindow {
     screen: bar.screen
     visible: open || closing.running
     anchors { top: true; bottom: true; left: true; right: true }
-    margins.top: Theme.barHeight
+    margins.top: Settings.barPosition === "bottom" ? 0 : Settings.barHeight
+    margins.bottom: Settings.barPosition === "bottom" ? Settings.barHeight : 0
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     // No input while closing, so what is underneath can be clicked at once.
@@ -129,6 +131,7 @@ PanelWindow {
         readonly property real corner: Math.min(Theme.panelRadius, height / 2)
 
         x: panel.leftEdge
+        y: Settings.barPosition === "bottom" ? parent.height - height : 0
         width: panel.panelWidth
         height: Math.max(0, fullHeight * panel.progress)
         focus: true
@@ -141,6 +144,10 @@ PanelWindow {
             width: card.width + 2 * card.flare
             height: card.height
             preferredRendererType: Shape.CurveRenderer
+            transform: Scale {
+                yScale: Settings.barPosition === "bottom" ? -1 : 1
+                origin.y: card.height / 2
+            }
 
             ShapePath {
                 strokeWidth: 0

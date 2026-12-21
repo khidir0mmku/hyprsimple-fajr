@@ -16,7 +16,7 @@ PanelWindow {
 
     required property var pluginRegistry
     required property var modelData
-    // Open panel: "", "notifications", "launcher", "clipboard", "themes", "wallpapers", "record", "keybinds", "calendar", "system", "mic", "volume", "network", "bluetooth" or "power".
+    // Open panel: "", "notifications", "launcher", "clipboard", "themes", "wallpapers", "record", "keybinds", "calendar", "system", "mic", "volume", "network", "bluetooth", "settings" or "power".
     property string openPanel: ""
     // The bar with a panel open, on any monitor, or null. Opening one here closes it there.
     required property var panelOwner
@@ -31,9 +31,14 @@ PanelWindow {
     }
 
     screen: modelData
-    anchors { top: true; left: true; right: true }
+    anchors {
+        top: Settings.barPosition !== "bottom"
+        bottom: Settings.barPosition === "bottom"
+        left: true
+        right: true
+    }
     exclusionMode: ExclusionMode.Auto
-    implicitHeight: Theme.barHeight
+    implicitHeight: Settings.barHeight
     color: Theme.bg
     Behavior on color { CAnim {} }
 
@@ -78,6 +83,7 @@ PanelWindow {
         spacing: Theme.sm
 
         Workspaces {
+            visible: Settings.showWorkspaces
             monitor: Hyprland.monitorFor(bar.screen)
         }
 
@@ -100,6 +106,8 @@ PanelWindow {
     Clock {
         id: clock
         anchors.centerIn: parent
+        visible: Settings.showClock
+        use24Hour: Settings.clockFormat24h
         active: bar.openPanel === "calendar"
         onClicked: bar.toggle("calendar")
     }
@@ -144,6 +152,8 @@ PanelWindow {
         }
 
         Capsule {
+            visible: Settings.showSystemStats
+
             StatusButton {
                 id: systemButton
                 icon: Theme.icon.ram
@@ -205,6 +215,14 @@ PanelWindow {
             AwakeButton { idle: bar.idle }
 
             BatteryButton {}
+
+            StatusButton {
+                id: settingsButton
+                icon: Theme.icon.settings
+                tooltip: "Settings"
+                active: bar.openPanel === "settings"
+                onClicked: bar.toggle("settings")
+            }
 
             StatusButton {
                 id: powerButton
@@ -335,6 +353,12 @@ PanelWindow {
         bar: bar
         name: "bluetooth"
         anchorItem: bluetoothButton
+    }
+
+    SettingsWindow {
+        bar: bar
+        name: "settings"
+        anchorItem: settingsButton
     }
 
     PowerPanel {

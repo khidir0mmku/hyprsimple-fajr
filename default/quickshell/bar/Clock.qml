@@ -9,6 +9,7 @@ Rectangle {
 
     // Its panel is open.
     property bool active: false
+    property bool use24Hour: true
     signal clicked()
 
     implicitWidth: content.implicitWidth + 2 * Theme.md
@@ -35,7 +36,7 @@ Rectangle {
         }
         StyledText {
             anchors.verticalCenter: parent.verticalCenter
-            text: Qt.formatDateTime(clock.date, "dddd HH:mm")
+            text: Qt.formatDateTime(clock.date, root.use24Hour ? "dddd HH:mm" : "dddd hh:mm AP")
             font.weight: Font.Medium
         }
     }

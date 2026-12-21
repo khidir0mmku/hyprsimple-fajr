@@ -1,5 +1,6 @@
 module Hyprsimple
 singleton Theme 1.0 ../theme/Theme.qml
+singleton Settings 1.0 ../system/Settings.qml
 Anim 1.0 ../components/Anim.qml
 CAnim 1.0 ../components/CAnim.qml
 Dropdown 1.0 ../components/Dropdown.qml

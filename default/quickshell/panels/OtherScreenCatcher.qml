@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import qs.theme
+import qs.system
 
 // A panel open on another monitor's bar closes when this screen is clicked, as it
 // does when its own screen is clicked. Each panel's own catcher covers only the
@@ -15,7 +16,8 @@ PanelWindow {
     screen: bar.screen
     visible: owner !== null && owner !== bar
     anchors { top: true; bottom: true; left: true; right: true }
-    margins.top: Theme.barHeight
+    margins.top: Settings.barPosition === "bottom" ? 0 : Settings.barHeight
+    margins.bottom: Settings.barPosition === "bottom" ? Settings.barHeight : 0
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     WlrLayershell.layer: WlrLayer.Overlay
