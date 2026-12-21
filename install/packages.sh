@@ -28,9 +28,16 @@ install_packages() {
   echo -e "${YELLOW}Bulk install failed. Retrying individually...${NC}"
   local pkg
   for pkg in "${packages[@]}"; do
-    if ! "${installer[@]}" --needed --noconfirm "$pkg" >/dev/null 2>&1; then
-      echo -e "${RED}Could not install: $pkg${NC}"
-      FAILED_PACKAGES+=("$pkg")
+    if ((UNATTENDED)); then
+      if ! "${installer[@]}" --needed "$pkg" >/dev/null 2>&1; then
+        echo -e "${RED}Could not install: $pkg${NC}"
+        FAILED_PACKAGES+=("$pkg")
+      fi
+    else
+      if ! "${installer[@]}" --needed "$pkg"; then
+        echo -e "${RED}Could not install: $pkg${NC}"
+        FAILED_PACKAGES+=("$pkg")
+      fi
     fi
   done
 }
@@ -56,7 +63,7 @@ install_default_packages() {
 
   echo -e "${YELLOW}Installing AUR packages...${NC}"
   if [[ -f "$DOTFILES_DIR/aur-packages.txt" ]]; then
-    $AUR_HELPER -Syu "${AUR_CONFIRM[@]}" || true
+    "$AUR_HELPER" -Syu "${AUR_CONFIRM[@]}" || echo -e "${YELLOW}AUR sync reported warnings; continuing with package list.${NC}"
     install_package_list "$DOTFILES_DIR/aur-packages.txt" "$AUR_HELPER" -S "${AUR_CONFIRM[@]}"
   else
     echo -e "${YELLOW}aur-packages.txt not found, skipping AUR packages${NC}"

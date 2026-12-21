@@ -1,10 +1,10 @@
 #!/bin/bash
 # Hyprsimple Fajr installer — thin orchestrator.
-# Behavior-preserving refactor. Hardware logic lives in dedicated modules.
+# Hardware, package, config, and post-install logic live in install/*.sh.
 
 set -eEo pipefail
 
-DOTFILES_DIR="$(pwd)"
+DOTFILES_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export HYPRSIMPLE_PATH="${HYPRSIMPLE_PATH:-$HOME/.local/share/hyprsimple}"
 
 UNATTENDED=1
@@ -56,37 +56,50 @@ preflight
 source "$DOTFILES_DIR/install/packages.sh"
 install_default_packages
 
+# shellcheck source=install/system.sh
+source "$DOTFILES_DIR/install/system.sh"
+setup_services
+
+# shellcheck source=install/releases.sh
+source "$DOTFILES_DIR/install/releases.sh"
+# shellcheck source=install/config.sh
+source "$DOTFILES_DIR/install/config.sh"
+install_full_config
+
+# Hardware detection runs after config copy so NVIDIA's ~/.config/uwsm/env block
+# is not overwritten by shipped configs.
 # shellcheck source=install/nvidia.sh
 source "$DOTFILES_DIR/install/nvidia.sh"
 run_nvidia_setup
-
-# shellcheck source=install/intel.sh
-source "$DOTFILES_DIR/install/intel.sh"
-run_intel_setup
 
 # shellcheck source=install/vulkan.sh
 source "$DOTFILES_DIR/install/vulkan.sh"
 run_vulkan_setup
 
-# shellcheck source=install/system.sh
-source "$DOTFILES_DIR/install/system.sh"
-setup_services
+# shellcheck source=install/intel.sh
+source "$DOTFILES_DIR/install/intel.sh"
+run_intel_setup
 
-# shellcheck source=install/config.sh
-source "$DOTFILES_DIR/install/config.sh"
-install_full_config
+setup_user_services
 
-if [[ -x "$HOME/.local/bin/theme-switcher.sh" ]]; then
+if [[ -f "$HOME/.local/bin/theme-switcher.sh" ]]; then
   DEFAULT_THEME="hyprsimple"
   echo -e "${YELLOW}Initializing Theme Manager (Default: ${DEFAULT_THEME})...${NC}"
-  ln -sfn "$HYPRSIMPLE_PATH/default/hypr" "$HOME/.config/hypr/hyprsimple" || true
-  THEME_SWITCHER_NO_RELOAD=1 bash "$HOME/.local/bin/theme-switcher.sh" "$DEFAULT_THEME" || true
+  mkdir -p "$HOME/.cache" "$HOME/.config/btop/themes"
+  ln -sfn "$HYPRSIMPLE_PATH/default/hypr" "$HOME/.config/hypr/hyprsimple"
+  THEME_SWITCHER_NO_RELOAD=1 bash "$HOME/.local/bin/theme-switcher.sh" "$DEFAULT_THEME"
   echo -e "${GREEN}Theme initialized${NC}"
+else
+  echo -e "${RED}Missing $HOME/.local/bin/theme-switcher.sh — script copy may have failed.${NC}" >&2
+  exit 1
 fi
 
-if [[ -x "$HOME/.local/bin/terminal.sh" ]]; then
+if [[ -f "$HOME/.local/bin/terminal.sh" ]]; then
   echo -e "${YELLOW}Configuring shell integration...${NC}"
-  bash "$HOME/.local/bin/terminal.sh" || true
+  bash "$HOME/.local/bin/terminal.sh"
+else
+  echo -e "${RED}Missing $HOME/.local/bin/terminal.sh — script copy may have failed.${NC}" >&2
+  exit 1
 fi
 
 # shellcheck source=install/post.sh

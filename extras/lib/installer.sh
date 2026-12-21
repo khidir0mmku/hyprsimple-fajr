@@ -10,7 +10,7 @@ install_fluent_icons() {
   local tmp
   tmp=$(mktemp -d)
   git clone --depth=1 https://github.com/vinceliuice/Fluent-icon-theme.git "$tmp/Fluent-icon-theme"
-  (cd "$tmp/Fluent-icon-theme" && ./install.sh)
+  (cd "$tmp/Fluent-icon-theme" && bash ./install.sh)
   rm -rf "$tmp"
   echo "Fluent icon theme installed (standard variant)."
 }
@@ -23,7 +23,12 @@ HyprMod is a third-party installer from:
 
 It is not part of Hyprsimple Fajr. Review the script before continuing.
 EOF
-  read -rp "Run the external HyprMod installer? [y/N] " ans
+  local ans="n"
+  if [[ -t 0 ]]; then
+    read -rp "Run the external HyprMod installer? [y/N] " ans || ans=""
+  else
+    echo "Non-interactive session detected; skipping third-party HyprMod installer."
+  fi
   if [[ $ans == [yY] ]]; then
     curl -fsSL https://raw.githubusercontent.com/BlueManCZ/hyprmod/main/install.sh | sh
   else

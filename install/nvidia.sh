@@ -34,13 +34,13 @@ detect_and_install_nvidia() {
     fi
     NVIDIA_EXTRA_PACKAGES=(libva-nvidia-driver nvidia-prime)
     NVIDIA_LIB32_PACKAGES=(lib32-nvidia-utils)
-    NVIDIA_INSTALLER=(sudo pacman -S --noconfirm)
+    NVIDIA_INSTALLER=(sudo pacman -S "${CONFIRM[@]}")
     GPU_ARCH="turing_plus"
   elif echo "$NVIDIA" | grep -qE "GTX (9[0-9]{2}|10[0-9]{2})|GT 10[0-9]{2}|Quadro [PM][0-9]{3,4}|Quadro GV100|MX *[0-9]+|Titan (X|Xp|V)|Tesla V100"; then
     NVIDIA_DRIVER_PACKAGES=("$KERNEL_HEADERS" nvidia-580xx-dkms nvidia-580xx-utils)
     NVIDIA_EXTRA_PACKAGES=(nvidia-prime)
     NVIDIA_LIB32_PACKAGES=(lib32-nvidia-580xx-utils)
-    NVIDIA_INSTALLER=("$AUR_HELPER" -S --noconfirm)
+    NVIDIA_INSTALLER=("$AUR_HELPER" -S "${AUR_CONFIRM[@]}")
     GPU_ARCH="maxwell_pascal_volta"
   else
     echo -e "${YELLOW}No compatible NVIDIA driver found. See: https://wiki.archlinux.org/title/NVIDIA${NC}"
@@ -48,7 +48,7 @@ detect_and_install_nvidia() {
   fi
 
   NVIDIA_PACKAGES=("${NVIDIA_EXTRA_PACKAGES[@]}")
-  INSTALLED_MODULE="$(pacman -Qq NVIDIA-MODULE 2>/dev/null | head -1)"
+  INSTALLED_MODULE="$(pacman -Qq NVIDIA-MODULE 2>/dev/null | head -1 || true)"
   if [[ -n $INSTALLED_MODULE ]]; then
     echo -e "${GREEN}$INSTALLED_MODULE already provides the NVIDIA kernel module, so the driver stack is being left as it is. Installing only ${NVIDIA_EXTRA_PACKAGES[*]}.${NC}"
   else
@@ -60,7 +60,7 @@ detect_and_install_nvidia() {
     fi
   fi
 
-  "${NVIDIA_INSTALLER[@]}" --needed "${NVIDIA_PACKAGES[@]}" || true
+  install_packages "${NVIDIA_INSTALLER[@]}" -- "${NVIDIA_PACKAGES[@]}"
 
   # Environment block for NVIDIA
   set_env_block "$HOME/.config/uwsm/env" nvidia \
@@ -69,11 +69,11 @@ detect_and_install_nvidia() {
     "export __GL_GSYNC_ALLOWED=1" \
     "export __GL_VRR_ALLOWED=1"
 
-  sudo mkinitcpio -P || true
+  sudo mkinitcpio -P || echo -e "${YELLOW}mkinitcpio -P reported warnings; verify your initramfs before rebooting.${NC}"
 
   echo -e "${GREEN}NVIDIA setup complete (arch: $GPU_ARCH)${NC}"
 }
 
 run_nvidia_setup() {
-  detect_and_install_nvidia || true
+  detect_and_install_nvidia
 }

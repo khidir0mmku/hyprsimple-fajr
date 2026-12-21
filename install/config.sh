@@ -1,6 +1,6 @@
 #!/bin/bash
-# Full configuration copy and user config protection. Sourced only.
-# Extracted from original installer (behavior-preserving).
+# Full configuration copy, script installation, migration markers, and user config protection.
+# Sourced only (requires install/common.sh and install/releases.sh).
 
 dir_is_empty() {
   local entry
@@ -45,42 +45,97 @@ install_to_canonical_path() {
     cp -a "$DOTFILES_DIR/." "$HYPRSIMPLE_PATH/"
   fi
 
+  if [[ -f "$HYPRSIMPLE_PATH/bin/fajr-extras" ]]; then
+    chmod +x "$HYPRSIMPLE_PATH/bin/fajr-extras"
+  fi
+
   echo -e "${GREEN}hyprsimple installed to $HYPRSIMPLE_PATH${NC}"
 }
 
-follow_latest_release() {
-  [[ -d $HYPRSIMPLE_PATH/.git ]] || return 0
-  local branch
-  branch=$(git -C "$HYPRSIMPLE_PATH" symbolic-ref --quiet --short HEAD) || return 0
-  [[ $branch == main ]] || return 0
-
-  local tag
-  tag=$(git -C "$HYPRSIMPLE_PATH" ls-remote --tags origin 2>/dev/null |
-    sed 's|.*refs/tags/||; s|\^{}$||' | sort -u |
-    awk '{ key = $0; sub(/^v/, "", key); print key "\t" $0 }' |
-    sort -V | tail -1 | cut -f2) || return 0
-  [[ -n $tag ]] || return 0
-
-  git -C "$HYPRSIMPLE_PATH" fetch --quiet --force --depth 1 origin tag "$tag" 2>/dev/null || return 0
-  git -C "$HYPRSIMPLE_PATH" checkout --quiet --detach "$tag" 2>/dev/null || return 0
-
-  echo -e "${GREEN}Following releases, now on $tag.${NC}"
-}
-
 backup_if_exists() {
-  local target="$1"
-  [[ -e $target || -L $target ]] || return 0
+  local target="$1" source="${2-}"
+  [ -e "$target" ] || [ -L "$target" ] || return 0
+
+  if [ -n "$source" ] && [ -f "$source" ] && [ -f "$target" ] && cmp -s "$source" "$target"; then
+    return 0
+  fi
+
   local backup="$target.backup"
-  if [[ -e $backup || -L $backup ]]; then
+  if [ -e "$backup" ] || [ -L "$backup" ]; then
     backup="$target.backup.$(date +%s)"
   fi
+
   echo -e "${YELLOW}Backing up existing $target to $backup${NC}"
   mv "$target" "$backup"
+}
+
+mark_migrations_done() {
+  # A fresh install already ships every fix, so mark all migrations as done
+  # and let new users skip historical migrations.
+  rm -f -- "$HOME/.local/bin/hyprsimple-muslimtify.sh"
+  local migration_state_dir="$HOME/.local/state/hyprsimple/migrations"
+  mkdir -p "$migration_state_dir/skipped"
+  local migration
+  for migration in "$HYPRSIMPLE_PATH/migrations"/*.sh; do
+    [[ -f $migration ]] && touch "$migration_state_dir/$(basename "$migration")"
+  done
+}
+
+install_user_configs() {
+  echo ""
+  echo -e "${YELLOW}Copying configuration files...${NC}"
+  mkdir -p "$HOME/.config"
+
+  local item basename_item target
+  for item in "$DOTFILES_DIR/.config"/*; do
+    [[ -e $item ]] || continue
+    basename_item=$(basename "$item")
+    target="$HOME/.config/$basename_item"
+    backup_if_exists "$target" "$item"
+
+    if [ -d "$item" ]; then
+      cp -r "$item" "$target"
+      echo -e "${GREEN}Copied:${NC} $basename_item"
+    elif [ -f "$item" ]; then
+      cp "$item" "$target"
+      echo -e "${GREEN}Copied:${NC} $basename_item"
+    fi
+  done
+
+  echo ""
+  echo -e "${YELLOW}Installing scripts to ~/.local/bin...${NC}"
+  mkdir -p "$HOME/.local/bin"
+
+  local script
+  for script in "$DOTFILES_DIR/.local/bin"/*; do
+    [[ -f $script ]] || continue
+    target="$HOME/.local/bin/$(basename "$script")"
+    backup_if_exists "$target" "$script"
+    cp "$script" "$target"
+    chmod +x "$target"
+    echo -e "${GREEN}Copied:${NC} $(basename "$script")"
+  done
+
+  if [ -d "$DOTFILES_DIR/.local/share" ]; then
+    echo ""
+    echo -e "${YELLOW}Copying .local/share assets...${NC}"
+    mkdir -p "$HOME/.local/share"
+    for item in "$DOTFILES_DIR/.local/share"/*; do
+      [[ -e $item ]] || continue
+      basename_item=$(basename "$item")
+      target="$HOME/.local/share/$basename_item"
+      backup_if_exists "$target" "$item"
+      cp -r "$item" "$target"
+      echo -e "${GREEN}Copied:${NC} .local/share/$basename_item"
+    done
+  fi
 }
 
 install_full_config() {
   echo -e "${YELLOW}Installing hyprsimple to $HYPRSIMPLE_PATH...${NC}"
   install_to_canonical_path
   follow_latest_release
+  mark_migrations_done
+  install_user_configs
   echo ""
 }

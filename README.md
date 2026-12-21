@@ -4,66 +4,79 @@
 
 **Hyprsimple, reimagined.**
 
-A community-driven fork of Hyprsimple, bringing new features, refinements, and a fresh experience to Arch Linux + Hyprland.
+A community-driven fork of [Hyprsimple](https://github.com/rizukirr/hyprsimple), bringing modular defaults, optional Extras, and a fresh experience to Arch Linux + Hyprland.
 
 > [!WARNING]
-> **Not Ready for Public Use — Unstable**
+> **Release Candidate (Pre-Release) — Testing Only**
 >
-> Hyprsimple Fajr is under active development and **not stable**. Do not install it on a machine you depend on. Features, package lists, and scripts can change or break without notice. Use only for testing.
+> Hyprsimple Fajr is currently in Release Candidate preparation based on version `0.5.1`. Real-hardware installation testing is still required, and several known issues remain open. Do not install it on a critical production machine without a backup.
 
 ---
 
 ## 🌙 About
 
-Hyprsimple Fajr is an independent community fork of [Hyprsimple](https://github.com/rizukirr/hyprsimple).
+Hyprsimple Fajr is an independent community fork of [Hyprsimple](https://github.com/rizukirr/hyprsimple), originally created by [rizukirr](https://github.com/rizukirr).
 
-Built upon the original foundation, Fajr aims to introduce new ideas, improvements, and a distinct development direction.
+Building on the original Arch Linux + Hyprland foundation, Fajr streamlines default packages, separates optional tools into **Fajr Extras**, and provides a single-command modular installer (`./install.sh`).
 
-## ✨ Goals
+## ✨ Goals & Highlights
 
-- **Performance** — Maintain a lightweight and responsive experience.
-- **Customization** — Expand personalization and configuration options.
-- **Usability** — Improve everyday desktop workflows.
-- **Innovation** — Introduce new features and improvements.
-- **Independence** — Follow our own development direction.
+- **Single-Command Installer** — Run `./install.sh` once to install packages, copy configs and helper scripts, enable Hyprland user services, initialize the Quickshell bar & theme, install Fileman and Fluent icons, and optionally add recommended extras.
+- **Streamlined Defaults** — Focused default desktop stack with lighter AUR requirements (`wl-screenrec-git` only).
+- **Fajr Extras** — Opt-in catalog for CLI utilities, dev tools, fonts, themes, and system extras.
+- **Rebranded CLI Wrappers** — `fajr-update`, `fajr-migrate`, `fajr-debug`, `fajr-plugin`, and `fajr-extras` aliases across bash, zsh, and fish alongside the existing `hyprsimple-*` scripts.
+- **Customization & Usability** — Everyday workflow refinements built on Quickshell, Hyprland, and template-driven theming.
 
-## Default applications
+## 🖥️ Default Applications
 
-- Terminal: Ghostty
-- Editor: Zed (`zeditor`)
-- File manager: Fileman (installed clean with portal)
-- Browser: Firefox
-- Icons: Fluent (application icons only; Quickshell/bar icons stay Fajr's own)
-- Shell prompt: Starship
-- System info: Fastfetch
+| Category | Application |
+|---|---|
+| Terminal | Ghostty |
+| Editor | Zed (`zeditor`) |
+| File Manager | Fileman (installed automatically by `./install.sh` with portal deps) |
+| Browser | Firefox |
+| Icon Theme | Fluent (application icons; bar/Quickshell icons remain Fajr's) |
+| Shell Prompt | Starship |
+| System Info | Fastfetch |
 
-## Installation (Arch Linux)
+See [packages.txt](packages.txt) and [aur-packages.txt](aur-packages.txt) for the full default package lists.
 
-**Warning: Unstable. Test only.**
+## 📦 Installation (Arch Linux)
+
+> [!CAUTION]
+> Arch Linux only. Run as a normal user (not `root`). Real-hardware testing of the RC installer is still pending.
 
 ```bash
-# Clone the repository
+# 1. Clone the repository
 git clone https://github.com/khidir0mmku/hyprsimple-fajr.git
 cd hyprsimple-fajr
 
-# Run the main installer (installs default packages)
+# 2. Run the installer (everything runs in one command)
 ./install.sh
 
-# After the main install finishes, run the post-install steps
-# (Fileman, Fluent icons, optional recommended extras)
-./bin/fajr-post-install
+# Optional flags:
+# ./install.sh --interactive      # Confirm each package operation
+# ./install.sh --session-entry    # Add a Hyprsimple login screen entry
 ```
 
-If you prefer interactive confirmations:
+**What `./install.sh` does automatically:**
+
+- Installs official packages ([packages.txt](packages.txt)) and AUR packages ([aur-packages.txt](aur-packages.txt)).
+- Copies `~/.config/*` (backing up any existing files first) and installs helper scripts into `~/.local/bin/`.
+- Configures GPU support (NVIDIA, Vulkan, Intel video decode) and enables Hyprland user services (`pipewire`, `hyprpaper`, `hyprpolkitagent`, `hyprsunset`, `battery-monitor`, audio auto-switch).
+- Initializes the default `hyprsimple` theme, shell integration, Fileman, Fluent icon theme, and offers optional recommended extras.
+
+After installation completes, log out and log back into Hyprland. Update anytime with `fajr-update`.
+
+**Bootstrap (for existing installs migrating to Fajr):**
 
 ```bash
-./install.sh --interactive
-./bin/fajr-post-install
+curl -fsSL https://raw.githubusercontent.com/khidir0mmku/hyprsimple-fajr/main/bootstrap.sh | bash
 ```
 
-## Fajr Extras
+## 🧩 Fajr Extras
 
-Optional packages that are **not** installed by default. Install them anytime with:
+Optional packages are **not** installed by default. After installation (in a new shell), use the `fajr-extras` alias (or run `./bin/fajr-extras` directly from the checkout):
 
 ```bash
 fajr-extras list
@@ -73,32 +86,35 @@ fajr-extras install btop
 fajr-extras remove btop
 ```
 
-Recommended extras (btop, nwg-look, HyprMod) are offered by `fajr-post-install`. They remain in the catalog and are skipped if already installed.
+Categories in [extras/catalog/](extras/catalog/): `cli`, `dev`, `fonts`, `theme`, `tools`.
 
-See `extras/README.md` for the full catalog.
+Recommended extras (`btop`, `nwg-look`, and HyprMod) are offered at the end of `./install.sh` and can be skipped or installed later. See [extras/README.md](extras/README.md) for details.
 
-## 🌐 Website & Documentation
+## ⚠️ Known Issues (Release Candidate)
 
-Documentation, project information, and future installation guides will be provided through the official website.
+- **ShellCheck not yet run** — `shellcheck` is not installed in the current test environment, so full static shell analysis is still pending.
+- **Plugin loader test requires Quickshell** — `test/plugin-manager-test.sh` passes, while `test/plugin-loader-test.sh` skips when Quickshell is not installed.
+- **Hotspot test (`dnsmasq`) unresolved** — `test/hotspot-removal-test.sh` expects `dnsmasq` in `packages.txt` for NetworkManager's shared mode, whereas Fajr's trimmed `packages.txt` intentionally omits `dnsmasq`.
+- **Real-hardware installation testing required** — End-to-end verification on bare-metal Arch Linux hardware (including GPU detection and Hyprland session startup) is still in progress.
+- **License file pending** — No `LICENSE` file is currently present in this repository (nor in upstream `rizukirr/hyprsimple`). Licensing must be confirmed before a public release.
 
-**[Visit Hyprsimple Fajr Website](YOUR_FAJR_WEBSITE_URL)**
-
-## 📌 Development Status
+## 📌 Release Candidate Status
 
 | Component | Status |
 |---|---|
-| Project Foundation | In Development |
-| Branding & Identity | In Development |
-| New Features | Planned |
-| Documentation | In Development |
-| Public Release | Not Available |
+| Base Version | `0.5.1` (no Fajr release tag yet) |
+| Feature & Refactor Freeze | Frozen for RC |
+| Default Stack & Fajr Extras | Implemented |
+| Single-Command Installer (`./install.sh`) | Stabilized (bare-metal test in progress) |
+| Documentation & Changelog | Updated (RC) |
+| Static Analysis (ShellCheck) | Pending |
+| Real-Hardware Validation | In Progress |
+| Public Release & Tag | Not Published |
 
 ## 🙏 Credits
 
-Hyprsimple Fajr is based on [Hyprsimple](https://github.com/rizukirr/hyprsimple).
-
-Original project by [rizukirr](https://github.com/rizukirr).
+Hyprsimple Fajr is based on [Hyprsimple](https://github.com/rizukirr/hyprsimple) by [rizukirr](https://github.com/rizukirr).
 
 ## 📄 License
 
-MIT License. See [LICENSE](LICENSE) for details.
+Pending confirmation. No `LICENSE` file is currently included in this repository (upstream `rizukirr/hyprsimple` also does not include a `LICENSE` file). Please confirm licensing terms before redistributing or tagging a public release.

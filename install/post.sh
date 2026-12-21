@@ -1,13 +1,70 @@
 #!/bin/bash
-# Final steps including Fajr post-install. Sourced only.
+# Final steps including Fajr post-install (Fileman, Fluent icons, recommended extras).
+# Sourced by install.sh — single unified installer flow.
+
+run_fajr_post_steps() {
+  local extras_root="$DOTFILES_DIR/extras"
+
+  if [[ ! -f "$extras_root/lib/installer.sh" || ! -f "$extras_root/lib/package-manager.sh" || ! -f "$extras_root/lib/catalog.sh" ]]; then
+    echo -e "${YELLOW}Fajr extras libraries not found under $extras_root; skipping post-install extras.${NC}"
+    return 0
+  fi
+
+  # shellcheck source=../extras/lib/installer.sh
+  source "$extras_root/lib/installer.sh"
+  # shellcheck source=../extras/lib/package-manager.sh
+  source "$extras_root/lib/package-manager.sh"
+  # shellcheck source=../extras/lib/catalog.sh
+  source "$extras_root/lib/catalog.sh"
+
+  echo "Installing Fileman..."
+  install_fileman || echo -e "${YELLOW}Fileman install failed or was skipped.${NC}"
+
+  echo ""
+  echo "Installing Fluent icon theme..."
+  install_fluent_icons || echo -e "${YELLOW}Fluent icon theme install failed.${NC}"
+
+  echo ""
+  echo "Recommended extras (you can skip all of them):"
+  echo "  - btop (system monitor)"
+  echo "  - nwg-look (GTK theme tool)"
+  echo "  - HyprMod (external Hyprland settings app)"
+  echo ""
+
+  local ans="n"
+  if [[ -t 0 ]]; then
+    read -rp "Install recommended extras now? [y/N] " ans || ans=""
+  else
+    echo "Non-interactive session detected; skipping optional recommended extras."
+  fi
+
+  if [[ $ans == [yY] ]]; then
+    local pkg
+    for pkg in btop nwg-look; do
+      if is_installed "$pkg"; then
+        echo "Already installed: $pkg"
+      else
+        install_pkg "$pkg" || echo -e "${YELLOW}Failed to install $pkg${NC}"
+      fi
+    done
+    echo ""
+    install_hyprmod || echo -e "${YELLOW}HyprMod install failed or was skipped.${NC}"
+  else
+    echo "Skipped. You can install them later with: fajr-extras install <package>"
+  fi
+}
 
 run_post_install() {
   echo ""
   echo -e "${YELLOW}Running Fajr post-install steps...${NC}"
-  if [[ -x "$DOTFILES_DIR/bin/fajr-post-install" ]]; then
-    "$DOTFILES_DIR/bin/fajr-post-install" || echo -e "${YELLOW}Post-install finished with warnings.${NC}"
-  else
-    echo -e "${YELLOW}fajr-post-install not found. Run it manually later.${NC}"
+  run_fajr_post_steps
+
+  if pgrep -x Hyprland >/dev/null 2>&1; then
+    hyprctl reload >/dev/null 2>&1 || true
+    if [[ -f "$HOME/.local/bin/hyprsimple-restart-bar.sh" ]]; then
+      echo -e "${YELLOW}Starting the bar...${NC}"
+      bash "$HOME/.local/bin/hyprsimple-restart-bar.sh" || true
+    fi
   fi
 
   echo ""

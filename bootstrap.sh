@@ -3,7 +3,7 @@
 # One-time, non-destructive upgrade for machines that installed hyprsimple
 # before it could update itself.
 #
-#   curl -fsSL https://raw.githubusercontent.com/rizukirr/hyprsimple/main/bootstrap.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/khidir0mmku/hyprsimple-fajr/main/bootstrap.sh | bash
 #
 # or, from an existing checkout:
 #
@@ -14,11 +14,11 @@
 #   2. refreshes the helper scripts in ~/.local/bin
 #   3. runs every migration, so the fixes you missed are applied surgically
 #
-# After this, use `hyprsimple-update` instead.
+# After this, use `fajr-update` (or `hyprsimple-update`) instead.
 
 set -eEo pipefail
 
-REPO_URL="${HYPRSIMPLE_REPO:-https://github.com/rizukirr/hyprsimple.git}"
+REPO_URL="${HYPRSIMPLE_REPO:-https://github.com/khidir0mmku/hyprsimple-fajr.git}"
 REPO_REF="${HYPRSIMPLE_REF:-main}"
 export HYPRSIMPLE_PATH="${HYPRSIMPLE_PATH:-$HOME/.local/share/hyprsimple}"
 
@@ -152,7 +152,7 @@ echo -e "${GREEN}Done${NC}"
 echo -e "\n${YELLOW}Refreshing helper scripts in ~/.local/bin...${NC}"
 mkdir -p "$HOME/.local/bin"
 
-for script in "$HYPRSIMPLE_PATH/.local/bin"/*.sh "$HYPRSIMPLE_PATH/.local/bin"/*.fish "$HYPRSIMPLE_PATH/.local/bin/hyprsimple-plugin"; do
+for script in "$HYPRSIMPLE_PATH/.local/bin"/*.sh "$HYPRSIMPLE_PATH/.local/bin"/*.fish "$HYPRSIMPLE_PATH/.local/bin/hyprsimple-plugin" "$HYPRSIMPLE_PATH/.local/bin/fajr-plugin"; do
   [[ -f $script ]] || continue
   target="$HOME/.local/bin/$(basename "$script")"
   if ! cmp -s "$script" "$target"; then

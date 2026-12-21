@@ -71,3 +71,44 @@ setup_sudo_keepalive() {
   done &
   SUDO_KEEPALIVE_PID=$!
 }
+
+set_env_block() {
+  local file="$1" name="$2"
+  shift 2
+  local begin="# >>> hyprsimple $name >>>"
+  local end="# <<< hyprsimple $name <<<"
+
+  mkdir -p "$(dirname "$file")"
+  touch "$file"
+
+  local names=()
+  local line
+  for line in "$@"; do
+    [[ $line == export\ * ]] || continue
+    line=${line#export }
+    names+=("${line%%=*}")
+  done
+
+  local tmp="$file.hyprsimple.$$"
+  awk -v b="$begin" -v e="$end" -v drop="$(printf '%s\n' "${names[@]}")" '
+    BEGIN { n = split(drop, want, "\n"); for (i = 1; i <= n; i++) if (want[i] != "") skipname[want[i]] = 1 }
+    $0 == b { inblock = 1; next }
+    $0 == e { inblock = 0; next }
+    inblock { next }
+    {
+      if ($0 ~ /^export [A-Za-z_][A-Za-z0-9_]*=/) {
+        split($2, kv, "=")
+        if (kv[1] in skipname) next
+      }
+      print
+    }
+  ' "$file" >"$tmp"
+
+  {
+    printf '\n%s\n' "$begin"
+    printf '%s\n' "$@"
+    printf '%s\n' "$end"
+  } >>"$tmp"
+
+  mv -f "$tmp" "$file"
+}
