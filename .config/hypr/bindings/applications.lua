@@ -16,6 +16,7 @@ hl.bind("SUPER + SHIFT + W", hl.dsp.exec_cmd(home .. "/.local/bin/wallpaper-swit
 hl.bind("SUPER + T", hl.dsp.exec_cmd(vars.terminal),    { description = "Terminal" })
 hl.bind("SUPER + B", hl.dsp.exec_cmd(vars.browser),     { description = "Browser" })
 hl.bind("SUPER + F", hl.dsp.exec_cmd(vars.fileManager), { description = "File Manager" })
+hl.bind("SUPER + E", hl.dsp.exec_cmd(vars.editor),      { description = "Editor (Zed)" })
 hl.bind("SUPER + A", hl.dsp.exec_cmd(vars.menu),        { description = "App Launcher" })
 
 -- Bind your own programs here. hyprsimple only ships keys for software it
