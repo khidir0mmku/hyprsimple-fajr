@@ -13,32 +13,7 @@ if command -v starship >/dev/null 2>&1
     starship init fish | source
 end
 
-# yazi configuration
-function y
-    if command -v yazi >/dev/null 2>&1
-        set -l tmp (mktemp -t "yazi-cwd.XXXXXX")
-        yazi $argv --cwd-file="$tmp"
-        if set -l cwd (command cat -- "$tmp"); and test -n "$cwd"; and test "$cwd" != "$PWD"
-            builtin cd -- "$cwd"
-        end
-        rm -f -- "$tmp"
-    end
-end
-
 # lsd reads ls flags, so ls stays ls with nicer output.
-#
-# grep has no alias at all. It used to be aliased to rg, which is not a drop in
-# for it and does not claim to be. Its -r is --replace, not --recursive, so
-#
-#   grep -r hello .
-#
-# searched for the regex . and replaced every character it matched, printing
-# hellohellohellohello... and exiting 0. rg also skips anything .gitignore
-# excludes and every hidden file, so a plain grep inside a repository quietly
-# missed files grep would have found. Both failures look like results.
-#
-# grep is grep and rg is rg. Both are installed, and each keeps the flags its
-# own documentation describes.
 alias ls='lsd'
 alias ffile='~/.local/bin/search.sh'
 alias fany='~/.local/bin/search-by-keyword.sh'
@@ -68,3 +43,4 @@ alias fajr-theme-picker='~/.local/bin/hyprsimple-theme-picker.sh'
 alias fajr-record-menu='~/.local/bin/hyprsimple-record-menu.sh'
 alias fajr-clipboard-menu='~/.local/bin/hyprsimple-clipboard-menu.sh'
 alias fajr-uninstall='~/.local/bin/hyprsimple-uninstall.sh'
+alias fajr-extras='~/.local/bin/fajr-extras'
