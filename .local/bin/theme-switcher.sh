@@ -255,16 +255,25 @@ if [[ -n ${CURSOR:-} ]] && ! cursor_theme_exists "$CURSOR"; then
 fi
 
 if [[ -n ${CURSOR:-} ]]; then
-  gsettings set org.gnome.desktop.interface cursor-theme "$CURSOR"
+  gsettings set org.gnome.desktop.interface cursor-theme "$CURSOR" 2>/dev/null || true
+  gsettings set org.gnome.desktop.interface cursor-size 24 2>/dev/null || true
   [[ -z "$THEME_SWITCHER_NO_RELOAD" ]] && hyprctl setcursor "$CURSOR" 24
   set_session_env XCURSOR_THEME "$CURSOR"
+  set_session_env HYPRCURSOR_THEME "$CURSOR"
+  for icon_default_dir in "$HOME/.icons/default" "$HOME/.local/share/icons/default"; do
+    mkdir -p "$icon_default_dir"
+    printf '[Icon Theme]\nInherits=%s\n' "$CURSOR" >"$icon_default_dir/index.theme"
+  done
 fi
 
 for gtk_dir in "$HOME/.config/gtk-3.0" "$HOME/.config/gtk-4.0"; do
   mkdir -p "$gtk_dir"
   set_gtk_theme_name "$gtk_dir/settings.ini" "$GTK_THEME_NAME"
   [[ -n $ICON_THEME ]] && set_gtk_setting "$gtk_dir/settings.ini" "gtk-icon-theme-name" "$ICON_THEME"
-  [[ -n ${CURSOR:-} ]] && set_gtk_setting "$gtk_dir/settings.ini" "gtk-cursor-theme-name" "$CURSOR"
+  if [[ -n ${CURSOR:-} ]]; then
+    set_gtk_setting "$gtk_dir/settings.ini" "gtk-cursor-theme-name" "$CURSOR"
+    set_gtk_setting "$gtk_dir/settings.ini" "gtk-cursor-theme-size" "24"
+  fi
 done
 
 # 11. Reload Services (skipped during install via THEME_SWITCHER_NO_RELOAD=1)

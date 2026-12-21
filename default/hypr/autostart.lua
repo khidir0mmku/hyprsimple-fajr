@@ -24,6 +24,10 @@ hl.on("hyprland.start", function()
   -- rather than overriding it.
   hl.exec_cmd(os.getenv("HOME") .. "/.local/bin/toggle-live-wallpaper.sh apply")
 
+  -- Ensure compositor and GTK cursor theme match the session default even
+  -- after a fresh TTY install where D-Bus/Hyprland were not running yet.
+  hl.exec_cmd([[sh -c 'theme="${XCURSOR_THEME:-Bibata-Modern-Ice}"; size="${XCURSOR_SIZE:-24}"; for d in "$HOME/.local/share/icons" "$HOME/.icons" /usr/share/icons; do if [ -d "$d/$theme/cursors" ]; then hyprctl setcursor "$theme" "$size" >/dev/null 2>&1; gsettings set org.gnome.desktop.interface cursor-theme "$theme" >/dev/null 2>&1; gsettings set org.gnome.desktop.interface cursor-size "$size" >/dev/null 2>&1; break; fi; done']])
+
   -- Slow-app-launch fix: import env into systemd + dbus
   hl.exec_cmd([[sh -c 'systemctl --user import-environment $(env | cut -d= -f1)']])
   hl.exec_cmd("dbus-update-activation-environment --systemd --all")

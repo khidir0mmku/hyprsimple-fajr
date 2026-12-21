@@ -3,8 +3,10 @@
 # XCURSOR_THEME, rewritten by theme-switcher.sh, and the NVIDIA block install.sh
 # adds on a machine whose only GPU is NVIDIA. Everything else here is yours.
 
-# Cursor (size only, theme set by install.sh based on active theme)
+# Cursor (default Bibata-Modern-Ice, updated by theme-switcher.sh)
+export XCURSOR_THEME=Bibata-Modern-Ice
 export XCURSOR_SIZE=24
+export HYPRCURSOR_THEME=Bibata-Modern-Ice
 export HYPRCURSOR_SIZE=24
 
 # Force all apps to use wayland

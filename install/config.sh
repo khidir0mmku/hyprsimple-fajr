@@ -115,6 +115,8 @@ install_user_configs() {
     chmod +x "$target"
     echo -e "${GREEN}Copied:${NC} $(basename "$script")"
   done
+  [[ -f "$HOME/.local/bin/hyprsimple-update.sh" ]] && ln -sfn "hyprsimple-update.sh" "$HOME/.local/bin/hyprsimple-update"
+  [[ -f "$HOME/.local/bin/fajr-update.sh" ]] && ln -sfn "fajr-update.sh" "$HOME/.local/bin/fajr-update"
 
   if [ -d "$DOTFILES_DIR/.local/share" ]; then
     echo ""

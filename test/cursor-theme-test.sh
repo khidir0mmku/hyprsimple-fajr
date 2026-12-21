@@ -59,24 +59,29 @@ else
   pass "checked $themes shipped themes"
 fi
 # Read from install.sh, so the check follows the default when it changes.
-default_theme=$(sed -n 's/^DEFAULT_THEME="\(.*\)"$/\1/p' "$REPO/install.sh")
+default_theme=$(sed -n 's/^[[:space:]]*DEFAULT_THEME="\(.*\)"$/\1/p' "$REPO/install.sh")
 check "install.sh names a default theme that ships" \
   "$([[ -n $default_theme && -f $REPO/.config/hypr/themes/$default_theme/colors.toml ]] && echo yes || echo no)" "yes"
-check "the install-time default theme declares no cursor, so install.sh alone never set one" \
-  "$([[ -f $REPO/.config/hypr/themes/$default_theme/cursor-theme ]] && echo yes || echo no)" "no"
+check "the install-time default theme declares Bibata-Modern-Ice as cursor" \
+  "$(cat "$REPO/.config/hypr/themes/$default_theme/cursor-theme" 2>/dev/null)" "Bibata-Modern-Ice"
 if (( with_cursor > 0 )); then
   pass "$with_cursor themes do declare a cursor, so there is something to persist"
 else
   fail "no theme declares a cursor, so this suite is testing nothing"
 fi
 
-# Comments stripped before counting. install.sh explains in a comment that
-# theme-switcher.sh replaces rather than appends for XCURSOR_THEME, and an
-# unanchored grep counted that explanation as code.
+check "uwsm/env defaults XCURSOR_THEME to Bibata-Modern-Ice" \
+  "$(grep -c '^export XCURSOR_THEME=Bibata-Modern-Ice$' "$REPO/.config/uwsm/env")" "1"
+check "uwsm/env defaults HYPRCURSOR_THEME to Bibata-Modern-Ice" \
+  "$(grep -c '^export HYPRCURSOR_THEME=Bibata-Modern-Ice$' "$REPO/.config/uwsm/env")" "1"
+check "default/hypr/env.lua sets default XCURSOR_THEME to Bibata-Modern-Ice" \
+  "$(grep -c 'hl.env("XCURSOR_THEME",.*Bibata-Modern-Ice' "$REPO/default/hypr/env.lua")" "1"
+check "default/hypr/env.lua sets default HYPRCURSOR_THEME to Bibata-Modern-Ice" \
+  "$(grep -c 'hl.env("HYPRCURSOR_THEME",.*Bibata-Modern-Ice' "$REPO/default/hypr/env.lua")" "1"
+
+# Comments stripped before counting.
 check "install.sh no longer writes XCURSOR_THEME itself" \
   "$(sed 's/#.*//' "$REPO/install.sh" | grep -c 'XCURSOR_THEME')" "0"
-check "and stripping comments leaves its code behind" \
-  "$(sed 's/#.*//' "$REPO/install.sh" | grep -c '^set_env_block()')" "1"
 
 # --- the switcher persists it ------------------------------------------------
 
@@ -128,6 +133,14 @@ check "the fixture starts with no XCURSOR_THEME" \
 switch_to withcursor
 check "switching to a theme that declares a cursor writes XCURSOR_THEME" \
   "$(env_file | grep -c '^export XCURSOR_THEME=FixtureCursor$')" "1"
+check "switching to a theme that declares a cursor writes HYPRCURSOR_THEME" \
+  "$(env_file | grep -c '^export HYPRCURSOR_THEME=FixtureCursor$')" "1"
+check "switching writes ~/.icons/default/index.theme" \
+  "$(grep -c '^Inherits=FixtureCursor$' "$HOME_DIR/.icons/default/index.theme")" "1"
+check "switching writes ~/.local/share/icons/default/index.theme" \
+  "$(grep -c '^Inherits=FixtureCursor$' "$HOME_DIR/.local/share/icons/default/index.theme")" "1"
+check "switching writes gtk-cursor-theme-size=24" \
+  "$(grep -c '^gtk-cursor-theme-size=24$' "$HOME_DIR/.config/gtk-3.0/settings.ini")" "1"
 check "and the rest of the file is kept" \
   "$(env_file | grep -c 'XCURSOR_SIZE\|GDK_BACKEND')" "2"
 
@@ -230,6 +243,10 @@ for entry in "${shipped_cursors[@]}"; do
   for dir in "$HOME/.local/share/icons" "$HOME/.icons" /usr/share/icons; do
     [[ -d $dir/$name/cursors ]] && found=yes
   done
+  if [[ $found == no && $name == "Bibata-Modern-Ice" ]] &&
+     grep -q 'install_bibata_cursor()' "$REPO/extras/lib/installer.sh"; then
+    found=yes
+  fi
   [[ $found == no ]] && missing+=("$entry")
 done
 

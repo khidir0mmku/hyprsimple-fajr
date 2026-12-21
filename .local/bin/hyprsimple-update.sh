@@ -26,44 +26,82 @@ trap 'echo -e "\n${RED}Update failed. Fix the error above and run hyprsimple-upd
 
 usage() {
   cat <<'EOF'
-Usage: hyprsimple-update [--stable | <branch>]
+Usage: hyprsimple-update [--full | --no-config] [--stable | <branch>]
 
-  (no argument)  Update within the channel this install already follows:
-                 a release tag fetches the newest release, a branch pulls
-                 that branch.
+  (no argument)  Update without modifying your ~/.config files, within the
+                 channel this install already follows: a release tag fetches
+                 the newest release, a branch pulls that branch.
+  --no-config    Update without modifying ~/.config files (default).
+  --full         Full update: also sync shipped ~/.config files (keeping
+                 timestamped .bak backups of any modified file) and ensure
+                 Fajr assets (Fluent icons, Bibata cursor) are installed.
   --stable       Switch to the newest release tag, and stay on releases.
   <branch>       Switch to that branch of origin, and stay on it.
   --check        Only say whether this channel has something newer: prints
                  it and exits 0, exits 1 when current, 2 when origin cannot
                  be reached. Changes nothing.
 
-You only pass an argument when you want to change channel.
+Flags and channel arguments can be combined, e.g.:
+  hyprsimple-update --full
+  hyprsimple-update --full main
+  hyprsimple-update --no-config --stable
 EOF
 }
 
+ORIG_ARGS=("$@")
 CHANNEL_ARG=""
 CHECK_ONLY=0
-case "${1-}" in
-  -h | --help)
-    usage
-    exit 0
-    ;;
-  --check)
-    CHECK_ONLY=1
-    ;;
-  --stable)
-    CHANNEL_ARG="--stable"
-    ;;
-  "") ;;
-  -*)
-    echo -e "${RED}Unknown option: $1${NC}" >&2
-    usage >&2
-    exit 1
-    ;;
-  *)
-    CHANNEL_ARG="$1"
-    ;;
-esac
+CONFIG_MODE=""
+while (($# > 0)); do
+  case "$1" in
+    -h | --help)
+      usage
+      exit 0
+      ;;
+    --check)
+      CHECK_ONLY=1
+      ;;
+    --full | --with-config)
+      if [[ $CONFIG_MODE == "no-config" ]]; then
+        echo -e "${RED}Cannot combine --full and --no-config.${NC}" >&2
+        usage >&2
+        exit 1
+      fi
+      CONFIG_MODE="full"
+      ;;
+    --no-config | --safe)
+      if [[ $CONFIG_MODE == "full" ]]; then
+        echo -e "${RED}Cannot combine --full and --no-config.${NC}" >&2
+        usage >&2
+        exit 1
+      fi
+      CONFIG_MODE="no-config"
+      ;;
+    --stable)
+      if [[ -n $CHANNEL_ARG ]]; then
+        echo -e "${RED}Multiple channels specified: '$CHANNEL_ARG' and '--stable'.${NC}" >&2
+        usage >&2
+        exit 1
+      fi
+      CHANNEL_ARG="--stable"
+      ;;
+    -*)
+      echo -e "${RED}Unknown option: $1${NC}" >&2
+      usage >&2
+      exit 1
+      ;;
+    *)
+      if [[ -n $CHANNEL_ARG ]]; then
+        echo -e "${RED}Multiple channels specified: '$CHANNEL_ARG' and '$1'.${NC}" >&2
+        usage >&2
+        exit 1
+      fi
+      CHANNEL_ARG="$1"
+      ;;
+  esac
+  shift
+done
+CONFIG_MODE="${CONFIG_MODE:-no-config}"
 
 # Network calls that stop rather than hang.
 #
@@ -194,7 +232,7 @@ if [[ -z ${HYPRSIMPLE_UPDATE_LOCKED-} ]]; then
   mkdir -p "$HOME/.local/state/hyprsimple"
   lock_status=0
   HYPRSIMPLE_UPDATE_LOCKED=1 flock -n -o -E 75 "$HOME/.local/state/hyprsimple/update.lock" \
-    bash "${BASH_SOURCE[0]}" "$@" || lock_status=$?
+    bash "${BASH_SOURCE[0]}" "${ORIG_ARGS[@]}" || lock_status=$?
   if ((lock_status == 75)); then
     echo -e "${RED}Another hyprsimple-update is already running.${NC}" >&2
   fi
@@ -336,6 +374,8 @@ for script in "$HYPRSIMPLE_PATH/.local/bin"/*.sh "$HYPRSIMPLE_PATH/.local/bin"/*
     echo -e "${GREEN}Updated:${NC} $(basename "$script")"
   fi
 done
+[[ -f "$HOME/.local/bin/hyprsimple-update.sh" ]] && ln -sfn "hyprsimple-update.sh" "$HOME/.local/bin/hyprsimple-update"
+[[ -f "$HOME/.local/bin/fajr-update.sh" ]] && ln -sfn "fajr-update.sh" "$HOME/.local/bin/fajr-update"
 
 # ---- The link install-owned defaults arrive through ----------------------
 #
@@ -533,7 +573,56 @@ fi
 # purpose is not nagged on every update, only when hyprsimple touches the same
 # file. Migrations run first, so anything already handled is not mentioned.
 
-if [[ -n $PREV_COMMIT ]] && [[ $PREV_COMMIT != "$(git -C "$HYPRSIMPLE_PATH" rev-parse HEAD 2>/dev/null)" ]]; then
+if [[ $CONFIG_MODE == "full" ]]; then
+  echo -e "\n${YELLOW}Full update: syncing shipped configs into ~/.config (backups kept)...${NC}"
+  REFRESH_SCRIPT="$HOME/.local/bin/hyprsimple-refresh-config.sh"
+  [[ -r $REFRESH_SCRIPT ]] || REFRESH_SCRIPT="$HYPRSIMPLE_PATH/.local/bin/hyprsimple-refresh-config.sh"
+
+  synced_configs=0
+  if [[ -d "$HYPRSIMPLE_PATH/.config" && -r $REFRESH_SCRIPT ]]; then
+    while IFS= read -r shipped; do
+      [[ -n $shipped ]] || continue
+      rel="${shipped#"$HYPRSIMPLE_PATH/.config/"}"
+      # Skip generated theme build outputs and auto-generated configs.
+      [[ $rel == hypr/themes/*/generated/* ]] && continue
+      head -6 "$shipped" | grep -q "Do not edit this file" && continue
+
+      user="$HOME/.config/$rel"
+      # A symlink means something else manages this file; leave it alone.
+      [[ -L $user ]] && continue
+
+      if [[ ! -f $user ]] || ! cmp -s "$shipped" "$user"; then
+        HYPRSIMPLE_PATH="$HYPRSIMPLE_PATH" bash "$REFRESH_SCRIPT" "$rel"
+        synced_configs=$((synced_configs + 1))
+      fi
+    done < <(find "$HYPRSIMPLE_PATH/.config" -type f | sort)
+  fi
+
+  if ((synced_configs > 0)); then
+    echo -e "${GREEN}Synced $synced_configs config file(s) into ~/.config.${NC}"
+  else
+    echo -e "${GREEN}All shipped configs in ~/.config are already up to date.${NC}"
+  fi
+
+  # Ensure Fajr assets (Fluent icons, Bibata-Modern-Ice cursor) are installed.
+  if [[ -z ${HYPRSIMPLE_SKIP_ASSETS:-} && -r "$HYPRSIMPLE_PATH/extras/lib/installer.sh" ]]; then
+    # shellcheck source=/dev/null
+    source "$HYPRSIMPLE_PATH/extras/lib/installer.sh"
+    install_fluent_icons || echo -e "${YELLOW}Fluent icon theme check/install failed.${NC}"
+    install_bibata_cursor || echo -e "${YELLOW}Bibata-Modern-Ice cursor theme check/install failed.${NC}"
+  fi
+
+  # Re-apply the active theme so uwsm/env cursor vars, GTK settings, and
+  # rendered theme outputs stay aligned with the refreshed configs.
+  active_link=$(readlink "$HOME/.config/hypr/theme-active.lua" 2>/dev/null || true)
+  if [[ -n $active_link && -r "$HOME/.local/bin/theme-switcher.sh" ]]; then
+    active_gen="${active_link%/*}"
+    active_theme=$(basename "${active_gen%/*}")
+    if [[ -n $active_theme && -d "$HOME/.config/hypr/themes/$active_theme" ]]; then
+      THEME_SWITCHER_NO_RELOAD=1 bash "$HOME/.local/bin/theme-switcher.sh" "$active_theme" >/dev/null 2>&1 || true
+    fi
+  fi
+elif [[ -n $PREV_COMMIT ]] && [[ $PREV_COMMIT != "$(git -C "$HYPRSIMPLE_PATH" rev-parse HEAD 2>/dev/null)" ]]; then
   drifted=()
   while IFS= read -r rel; do
     [[ -n $rel ]] || continue
@@ -567,6 +656,7 @@ if [[ -n $PREV_COMMIT ]] && [[ $PREV_COMMIT != "$(git -C "$HYPRSIMPLE_PATH" rev-
       echo "  hyprsimple-refresh-config.sh $rel"
     done
     echo "Each one backs your version up and shows the diff. Nothing is deleted."
+    echo "Or run 'hyprsimple-update --full' to sync all shipped configs (with backups)."
   fi
 fi
 

@@ -21,16 +21,25 @@ install_fluent_icons() {
 
 install_bibata_cursor() {
   local dest="$HOME/.local/share/icons"
+  local legacy_dest="$HOME/.icons"
   if [[ -d "$dest/Bibata-Modern-Ice/cursors" ]]; then
+    mkdir -p "$legacy_dest"
+    [[ -e "$legacy_dest/Bibata-Modern-Ice" || -L "$legacy_dest/Bibata-Modern-Ice" ]] || \
+      ln -sfn "$dest/Bibata-Modern-Ice" "$legacy_dest/Bibata-Modern-Ice"
     echo "Bibata-Modern-Ice cursor theme is already installed."
     return 0
   fi
-  mkdir -p "$dest"
+  mkdir -p "$dest" "$legacy_dest"
   local tmp
   tmp=$(mktemp -d)
-  curl -fsSL "https://github.com/ful1e5/Bibata_Cursor/releases/latest/download/Bibata-Modern-Ice.tar.xz" -o "$tmp/Bibata-Modern-Ice.tar.xz"
-  tar -xJf "$tmp/Bibata-Modern-Ice.tar.xz" -C "$dest"
+  if ! curl -fsSL "https://github.com/ful1e5/Bibata_Cursor/releases/latest/download/Bibata-Modern-Ice.tar.xz" -o "$tmp/Bibata-Modern-Ice.tar.xz" ||
+     ! tar -xJf "$tmp/Bibata-Modern-Ice.tar.xz" -C "$dest"; then
+    rm -rf "$tmp"
+    return 1
+  fi
   rm -rf "$tmp"
+  [[ -e "$legacy_dest/Bibata-Modern-Ice" || -L "$legacy_dest/Bibata-Modern-Ice" ]] || \
+    ln -sfn "$dest/Bibata-Modern-Ice" "$legacy_dest/Bibata-Modern-Ice"
   echo "Bibata-Modern-Ice cursor theme installed."
 }
 
