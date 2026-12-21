@@ -5,5 +5,6 @@
 return {
   -- terminal = "kitty",
   -- browser = "firefox",
-  -- fileManager = "thunar",
+  -- fileManager = "fileman",
+  -- editor = "zeditor",
 }
