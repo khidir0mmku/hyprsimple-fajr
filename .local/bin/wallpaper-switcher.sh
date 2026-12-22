@@ -26,8 +26,14 @@ CACHE_DIR="$HOME/.cache"
 # readlink -f returned the copy's own path and BG_DIR came out as
 # $HOME/backgrounds. It read as a safety net and was a dead branch.
 CURRENT=$(cat "$CACHE_DIR/current_wallpaper_path" 2>/dev/null)
-THEME_DIR=$(dirname "$(dirname "$CURRENT")" 2>/dev/null)
-BG_DIR="$THEME_DIR/backgrounds"
+CURRENT_DIR=$(dirname "$CURRENT" 2>/dev/null)
+if [[ -n $CURRENT && -f $CURRENT && $(basename "$CURRENT_DIR") != "backgrounds" && -f "$CURRENT_DIR/palette.json" ]]; then
+  THEME_DIR="$CURRENT_DIR"
+  BG_DIR="$CURRENT_DIR"
+else
+  THEME_DIR=$(dirname "$CURRENT_DIR" 2>/dev/null)
+  BG_DIR="$THEME_DIR/backgrounds"
+fi
 
 if [[ ! -d $BG_DIR ]]; then
   notify-send "Wallpaper" "No backgrounds folder found for current theme"

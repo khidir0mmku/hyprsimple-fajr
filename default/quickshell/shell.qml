@@ -60,6 +60,10 @@ ShellRoot {
         id: themeTransition
     }
 
+    ThemeCreatorService {
+        id: themeCreator
+    }
+
     Registry { id: externalPlugins }
 
     // battery-monitor.sh puts the power profile and the brightness back when the
@@ -90,6 +94,7 @@ ShellRoot {
             recording: root.recording
             stats: systemStats
             idle: idleWatch
+            themeCreator: themeCreator
             panelOwner: root.panelOwner
             onOpened: opener => root.closeOthers(opener)
         }

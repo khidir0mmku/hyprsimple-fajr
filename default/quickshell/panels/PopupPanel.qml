@@ -16,6 +16,7 @@ PanelWindow {
     required property Item anchorItem
     required property string name
     property int panelWidth: Theme.panelWidth
+    property bool suspended: false
     readonly property bool open: bar.openPanel === name
     default property alias content: box.data
 
@@ -100,17 +101,17 @@ PanelWindow {
     }
 
     screen: bar.screen
-    visible: open || closing.running
+    visible: (open || closing.running) && !suspended
     anchors { top: true; bottom: true; left: true; right: true }
     margins.top: Settings.barPosition === "bottom" ? 0 : Settings.barHeight
     margins.bottom: Settings.barPosition === "bottom" ? Settings.barHeight : 0
     exclusionMode: ExclusionMode.Ignore
     color: "transparent"
     // No input while closing, so what is underneath can be clicked at once.
-    mask: open ? null : noInput
+    mask: (open && !suspended) ? null : noInput
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.namespace: "quickshell-panel"
-    WlrLayershell.keyboardFocus: !open ? WlrKeyboardFocus.None
+    WlrLayershell.keyboardFocus: (!open || suspended) ? WlrKeyboardFocus.None
         : focusPrimed ? WlrKeyboardFocus.OnDemand
         : WlrKeyboardFocus.Exclusive
 

@@ -534,7 +534,11 @@ if [[ -d $TEMPLATES_DIR && -x $RENDERER ]]; then
       # the user happened to switch theme. Five of the sixteen shipped themes
       # have no ghostty-theme file and so depend on the generated one, and
       # every theme depends on the generated btop.theme.
-      gen="${active%/*}"
+      active_parent="${active%/*}"
+      case "${active_parent##*/}" in
+        generated | hypr) active_theme_dir="${active_parent%/*}" ;;
+        *) active_theme_dir="$active_parent" ;;
+      esac
 
       # Tested for rather than sourced blind. This script runs under set -e, so
       # sourcing a file that is not there aborts the whole update, and the
@@ -544,7 +548,7 @@ if [[ -d $TEMPLATES_DIR && -x $RENDERER ]]; then
       if [[ -r $DELIVER ]]; then
         # shellcheck source=/dev/null
         source "$DELIVER"
-        deliver_theme_configs "${gen%/*}"
+        deliver_theme_configs "$active_theme_dir"
 
         # Nothing is restarted. ghostty is reloaded inside the delivery
         # itself, over its own dbus interface, and the bar, which also shows
@@ -616,9 +620,13 @@ if [[ $CONFIG_MODE == "full" ]]; then
   # rendered theme outputs stay aligned with the refreshed configs.
   active_link=$(readlink "$HOME/.config/hypr/theme-active.lua" 2>/dev/null || true)
   if [[ -n $active_link && -r "$HOME/.local/bin/theme-switcher.sh" ]]; then
-    active_gen="${active_link%/*}"
-    active_theme=$(basename "${active_gen%/*}")
-    if [[ -n $active_theme && -d "$HOME/.config/hypr/themes/$active_theme" ]]; then
+    active_parent="${active_link%/*}"
+    case "${active_parent##*/}" in
+      generated | hypr) active_theme_dir="${active_parent%/*}" ;;
+      *) active_theme_dir="$active_parent" ;;
+    esac
+    active_theme=$(basename "$active_theme_dir")
+    if [[ -n $active_theme && ( -d "$HOME/.config/hypr/user/themes/$active_theme" || -d "$HOME/.config/hypr/themes/$active_theme" ) ]]; then
       THEME_SWITCHER_NO_RELOAD=1 bash "$HOME/.local/bin/theme-switcher.sh" "$active_theme" >/dev/null 2>&1 || true
     fi
   fi

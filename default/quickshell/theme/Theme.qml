@@ -11,12 +11,12 @@ Singleton {
     // Parsed theme file. Empty until it loads.
     property var colors: ({})
 
-    readonly property color bg: colors.background ?? "#24283b"
+    readonly property color bg: colors.background ?? colors.surface_dim ?? "#24283b"
     // Capsules on the bar sit on this.
     readonly property color surface: colors.surface ?? "#1d202f"
-    readonly property color fg: colors.foreground ?? "#c0caf5"
-    readonly property color muted: colors.muted ?? "#606683"
-    readonly property color accent: colors.accent ?? "#7aa2f7"
+    readonly property color fg: colors.foreground ?? colors.text ?? "#c0caf5"
+    readonly property color muted: colors.muted ?? colors.text_muted ?? "#606683"
+    readonly property color accent: colors.accent ?? colors.primary ?? "#7aa2f7"
     // Status icons.
     readonly property color secondary: colors.secondary ?? "#bb9af7"
     // Content drawn on top of the accent.

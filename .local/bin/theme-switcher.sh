@@ -17,7 +17,8 @@ require_helper hypr-helpers.sh hyprsimple-theme-deliver.sh
 #                theme that was picked
 #   With argument: apply that theme
 
-THEMES_DIR="$HOME/.config/hypr/themes"
+THEMES_DIR="${THEMES_DIR:-$HOME/.config/hypr/themes}"
+USER_THEMES_DIR="${USER_THEMES_DIR:-$HOME/.config/hypr/user/themes}"
 CACHE_DIR="$HOME/.cache"
 mkdir -p "$CACHE_DIR"
 
@@ -29,7 +30,16 @@ else
 fi
 [[ -z "$THEME" ]] && exit 0
 
-THEME_PATH="$THEMES_DIR/$THEME"
+if [[ -d "$USER_THEMES_DIR/$THEME" ]]; then
+  THEME_PATH="$USER_THEMES_DIR/$THEME"
+else
+  THEME_PATH="$THEMES_DIR/$THEME"
+fi
+
+if [[ ! -d $THEME_PATH ]]; then
+  echo "theme-switcher: theme '$THEME' not found" >&2
+  exit 1
+fi
 
 # The bar freezes every screen before anything below changes it, and opens the
 # new theme through a circle from the pointer once it is all in place. A bar
@@ -81,8 +91,8 @@ if [[ -d "$THEME_PATH/backgrounds" ]]; then
   # and a .webp one was invisible everywhere. hyprpaper links libwebp and reads
   # all four.
   WALLPAPER=$(find -L "$THEME_PATH/backgrounds" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' \) | sort | head -1)
-elif [[ -f "$THEME_PATH/wallpaper.jpg" ]]; then
-  WALLPAPER="$THEME_PATH/wallpaper.jpg"
+elif [[ -d "$THEME_PATH" ]]; then
+  WALLPAPER=$(find -L "$THEME_PATH" -maxdepth 1 -type f \( -iname 'wallpaper.jpg' -o -iname 'wallpaper.jpeg' -o -iname 'wallpaper.png' -o -iname 'wallpaper.webp' \) | sort | head -1)
 fi
 if [[ -n "$WALLPAPER" ]]; then
   rm -f "$CACHE_DIR/current_wallpaper"
@@ -112,7 +122,39 @@ elif [[ -n "$WALLPAPER" ]]; then
 fi
 
 # 10. GTK/QT light/dark mode + Icon/Cursor settings
+IS_LIGHT=0
 if [[ -f "$THEME_PATH/light.mode" ]]; then
+  IS_LIGHT=1
+elif [[ -f "$THEME_PATH/palette.json" ]]; then
+  surface_dim_hex=""
+  if command -v jq >/dev/null 2>&1; then
+    surface_dim_hex=$(jq -r '.surface_dim // empty' "$THEME_PATH/palette.json" 2>/dev/null || true)
+  else
+    surface_dim_hex=$(sed -n 's/.*"surface_dim"[[:space:]]*:[[:space:]]*"\(#[0-9A-Fa-f]\{6\}\)".*/\1/p' "$THEME_PATH/palette.json" | head -n 1)
+  fi
+  if [[ $surface_dim_hex =~ ^#[0-9A-Fa-f]{6}$ ]]; then
+    IS_LIGHT=$(awk -v hex="$surface_dim_hex" '
+      function hexval(s,   i, c, n, pos) {
+        s = tolower(s); n = 0
+        for (i = 1; i <= length(s); i++) {
+          c = substr(s, i, 1)
+          pos = index("0123456789abcdef", c)
+          n = n * 16 + (pos - 1)
+        }
+        return n
+      }
+      function chan(h,   v) {
+        v = hexval(h) / 255
+        return (v <= 0.04045) ? v / 12.92 : ((v + 0.055) / 1.055) ^ 2.4
+      }
+      BEGIN {
+        lum = 0.2126 * chan(substr(hex, 2, 2)) + 0.7152 * chan(substr(hex, 4, 2)) + 0.0722 * chan(substr(hex, 6, 2))
+        print (lum > 0.4) ? 1 : 0
+      }' 2>/dev/null || echo 0)
+  fi
+fi
+
+if ((IS_LIGHT)); then
   GTK_THEME_NAME="Adwaita"
   gsettings set org.gnome.desktop.interface color-scheme "prefer-light"
 else

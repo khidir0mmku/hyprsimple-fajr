@@ -41,6 +41,45 @@ load_override("hypr.input")
 load_override("hypr.windows")
 load_override("hypr.autostart")
 
+-- Theme overlay loaded last so it wins on shared keys (col.active_border, etc).
+-- dofile() because the symlink target changes when the theme switches; require()
+-- would cache by module name and miss the swap. Guarded with pcall() so a
+-- missing or corrupted user theme never crashes Hyprland.
+do
+  local function to_hypr_color(value)
+    if type(value) ~= "string" then return nil end
+    local hex = value:match("^#([0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F])$")
+      or value:match("^([0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F])$")
+    if hex then return "rgb(" .. hex:lower() .. ")" end
+    if value:match("^rgba?%(.+%)$") then return value end
+    return nil
+  end
+
+  local theme_path = home .. "/.config/hypr/theme-active.lua"
+  local f = io.open(theme_path, "r")
+  if f then
+    f:close()
+    local ok, theme_res = pcall(dofile, theme_path)
+    if not ok then
+      local message = (tostring(theme_res):gsub("'", ""):gsub("%s+", " "))
+      failed[#failed + 1] = message
+    elseif type(theme_res) == "table" and type(hl) == "table" and type(hl.config) == "function" then
+      local col = {}
+      local active = to_hypr_color(theme_res.active_border or theme_res.border_active)
+      local inactive = to_hypr_color(theme_res.inactive_border or theme_res.border_inactive)
+      if active then col.active_border = active end
+      if inactive then col.inactive_border = inactive end
+      if next(col) ~= nil then
+        local cok, cerr = pcall(hl.config, { general = { col = col } })
+        if not cok then
+          local message = (tostring(cerr):gsub("'", ""):gsub("%s+", " "))
+          failed[#failed + 1] = message
+        end
+      end
+    end
+  end
+end
+
 -- Reported once the session is up, because a notification cannot be shown
 -- while the config is still being parsed.
 if #failed > 0 then
@@ -52,16 +91,4 @@ if #failed > 0 then
       )
     end
   end)
-end
-
--- Theme overlay loaded last so it wins on shared keys (col.active_border, etc).
--- dofile() because the symlink target changes when the theme switches; require()
--- would cache by module name and miss the swap.
-do
-  local theme_path = home .. "/.config/hypr/theme-active.lua"
-  local f = io.open(theme_path, "r")
-  if f then
-    f:close()
-    dofile(theme_path)
-  end
 end

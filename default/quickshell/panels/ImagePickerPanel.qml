@@ -25,6 +25,10 @@ PopupPanel {
     property var addCommand: null
     property string addLabel: "Add"
 
+    // Optional ThemeCreatorService enabling the "New Theme" dialog inside this panel.
+    property var themeCreator: null
+    property bool creatingTheme: false
+
     // Set to let a choice be deleted. It is run with the key added as its last
     // argument, and only after the question below has been answered with Delete.
     property var deleteCommand: null
@@ -49,6 +53,14 @@ PopupPanel {
         if (!confirmed || !entry) return
         Quickshell.execDetached([...deleteCommand, entry.key])
         afterDelete.restart()
+    }
+
+    function openNewTheme() {
+        if (!themeCreator) return
+        confirming = null
+        newThemeDialog.reset()
+        creatingTheme = true
+        Qt.callLater(() => newThemeDialog.focusInput())
     }
 
     // Set all three to put a switch under the carousel. switchStateCommand exits 0
@@ -145,12 +157,17 @@ PopupPanel {
     }
 
     panelWidth: Theme.pickerWidth
+    suspended: themeCreator !== null && themeCreator.picking
     focusTarget: search.inputItem
     Component.onCompleted: load()
+    onSuspendedChanged: {
+        if (!suspended && open && creatingTheme) Qt.callLater(() => newThemeDialog.focusInput())
+    }
     onResultsChanged: current = Math.min(current, Math.max(0, results.length - 1))
     onOpenChanged: {
         // A question left open is not carried to the next time the panel opens.
         confirming = null
+        creatingTheme = false
         if (!open) return
         // Opened again before it finished closing: that pick was taken back.
         pendingKey = ""
@@ -234,6 +251,7 @@ PopupPanel {
     }
 
     RowLayout {
+        visible: !root.creatingTheme
         width: parent.width
         spacing: Theme.md
 
@@ -284,6 +302,11 @@ PopupPanel {
                 event.accepted = true
             }
         }
+        TextButton {
+            visible: root.themeCreator !== null
+            text: "New Theme"
+            onClicked: root.openNewTheme()
+        }
         StyledText {
             rightPadding: Theme.sm
             text: root.choiceCount === 0 || root.results[root.current]?.add ? "" : `${root.current + 1} of ${root.choiceCount}`
@@ -297,6 +320,7 @@ PopupPanel {
     ListView {
         id: view
 
+        visible: !root.creatingTheme
         width: parent.width
         height: Theme.pickerCardHeight + Theme.rowHeight
         orientation: ListView.Horizontal
@@ -487,7 +511,7 @@ PopupPanel {
     }
 
     RowLayout {
-        visible: root.switchLabel !== ""
+        visible: !root.creatingTheme && root.switchLabel !== ""
         width: parent.width
         spacing: Theme.md
 
@@ -506,6 +530,22 @@ PopupPanel {
             Layout.rightMargin: Theme.sm
             checked: root.switchOn
             onToggled: root.flipSwitch()
+        }
+    }
+
+    NewThemeDialog {
+        id: newThemeDialog
+        width: parent.width
+        visible: root.creatingTheme
+        service: root.themeCreator
+        onCancelled: {
+            root.creatingTheme = false
+            Qt.callLater(() => search.focusInput())
+        }
+        onCompleted: {
+            root.creatingTheme = false
+            root.load()
+            Qt.callLater(() => search.focusInput())
         }
     }
 }
