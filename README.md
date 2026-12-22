@@ -161,7 +161,6 @@ Recommended extras (`btop`, `nwg-look`, and HyprMod) are offered at the end of `
 - **Hotspot test (`dnsmasq`) unresolved** — `test/hotspot-removal-test.sh` expects `dnsmasq` in `packages.txt` for NetworkManager's shared mode, whereas Fajr's trimmed `packages.txt` intentionally omits `dnsmasq`.
 - **Legacy `install.sh` & package list test drift** — Several older upstream tests still inspect the monolithic `install.sh` (prior to its split into `install/*.sh`) and upstream package names (`yaru-icon-theme`, `btop`, `ripgrep`, etc.) moved to Fajr Extras or source installers.
 - **Real-hardware installation testing required** — End-to-end verification on bare-metal Arch Linux hardware (including GPU detection and Hyprland session startup) is still in progress.
-- **License file pending** — No `LICENSE` file is currently present in this repository (nor in upstream `rizukirr/hyprsimple`). Licensing must be confirmed before a public release.
 
 ## 📌 Release Candidate Status
 
@@ -184,4 +183,4 @@ Hyprsimple Fajr is based on [Hyprsimple](https://github.com/rizukirr/hyprsimple)
 
 ## 📄 License
 
-Pending confirmation. No `LICENSE` file is currently included in this repository (upstream `rizukirr/hyprsimple` also does not include a `LICENSE` file). Please confirm licensing terms before redistributing or tagging a public release.
+Licensed under the [MIT License](LICENSE).
