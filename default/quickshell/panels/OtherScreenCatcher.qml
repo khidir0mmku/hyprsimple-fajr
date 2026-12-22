@@ -14,7 +14,7 @@ PanelWindow {
     readonly property var owner: bar.panelOwner
 
     screen: bar.screen
-    visible: owner !== null && owner !== bar && !(owner.themeCreator?.picking ?? false)
+    visible: owner !== null && owner !== bar
     anchors { top: true; bottom: true; left: true; right: true }
     margins.top: Settings.barPosition === "bottom" ? 0 : Settings.barHeight
     margins.bottom: Settings.barPosition === "bottom" ? Settings.barHeight : 0

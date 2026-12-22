@@ -6,7 +6,7 @@
 set -uo pipefail
 
 usage() {
-  echo "Usage: fajr-new-theme.sh [--no-apply] [--mode dark|light] <theme-name> <path-to-wallpaper>"
+  echo "Usage: fajr-new-theme.sh [--interactive] [--no-apply] [--mode dark|light] <theme-name> <path-to-wallpaper>"
 }
 
 notify_err() {
@@ -17,8 +17,10 @@ notify_err() {
   fi
 }
 
+INTERACTIVE=0
 NO_APPLY=0
 MODE="dark"
+MODE_SET=0
 POSITIONAL=()
 
 while (($# > 0)); do
@@ -26,6 +28,10 @@ while (($# > 0)); do
     -h | --help)
       usage
       exit 0
+      ;;
+    -i | --interactive)
+      INTERACTIVE=1
+      shift
       ;;
     --no-apply)
       NO_APPLY=1
@@ -38,10 +44,12 @@ while (($# > 0)); do
         exit 1
       fi
       MODE="$2"
+      MODE_SET=1
       shift 2
       ;;
     --mode=*)
       MODE="${1#*=}"
+      MODE_SET=1
       shift
       ;;
     --)
@@ -60,6 +68,26 @@ while (($# > 0)); do
       ;;
   esac
 done
+
+if ((INTERACTIVE == 1)); then
+  if ((${#POSITIONAL[@]} < 1)) || [[ -z ${POSITIONAL[0]:-} ]]; then
+    read -r -p "Theme name: " prompt_name || exit 1
+    POSITIONAL[0]="$prompt_name"
+  fi
+  if ((${#POSITIONAL[@]} < 2)) || [[ -z ${POSITIONAL[1]:-} ]]; then
+    read -r -e -p "Wallpaper path (.jpg/.png/.webp): " prompt_wallpaper || exit 1
+    prompt_wallpaper="${prompt_wallpaper#"${prompt_wallpaper%%[![:space:]]*}"}"
+    prompt_wallpaper="${prompt_wallpaper%"${prompt_wallpaper##*[![:space:]]}"}"
+    if [[ ($prompt_wallpaper == \'*\' && ${#prompt_wallpaper} -ge 2) || ($prompt_wallpaper == \"*\" && ${#prompt_wallpaper} -ge 2) ]]; then
+      prompt_wallpaper="${prompt_wallpaper:1:${#prompt_wallpaper}-2}"
+    fi
+    POSITIONAL[1]="$prompt_wallpaper"
+  fi
+  if ((MODE_SET == 0)); then
+    read -r -p "Palette mode [dark/light] (default: $MODE): " prompt_mode || true
+    [[ -n ${prompt_mode:-} ]] && MODE="$prompt_mode"
+  fi
+fi
 
 case "$MODE" in
   dark | light) ;;

@@ -9,6 +9,7 @@ M.editor = "zeditor"
 -- launcher, the power menu and the sound menu are panels of the bar.
 M.bar = (os.getenv("HYPRSIMPLE_PATH") or (os.getenv("HOME") .. "/.local/share/hyprsimple")) .. "/default/quickshell"
 M.barPanel = "qs -p " .. M.bar .. " ipc call bar toggle "
+M.commandPalette = "qs -p " .. M.bar .. " ipc call commandPalette toggle"
 M.menu = M.barPanel .. "launcher"
 M.powermenu = M.barPanel .. "power"
 M.browser = "firefox --enable-features=UseOzonePlatform --ozone-platform=wayland"

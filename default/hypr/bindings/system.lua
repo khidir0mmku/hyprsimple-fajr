@@ -21,4 +21,5 @@ hl.bind("SUPER + SHIFT + D", hl.dsp.exec_cmd(vars.barPanel .. "notifications"), 
 hl.bind("SUPER + C",         hl.dsp.exec_cmd(vars.barPanel .. "calendar"),                      { description = "Calendar (panel)" })
 hl.bind("SUPER + I",         hl.dsp.exec_cmd(vars.barPanel .. "system"),                        { description = "System (panel)" })
 hl.bind("SUPER + comma",     hl.dsp.exec_cmd(vars.barPanel .. "settings"),                      { description = "Settings (panel)" })
+hl.bind("SUPER + SHIFT + P", hl.dsp.exec_cmd(vars.commandPalette),                              { description = "Command Palette" })
 hl.bind("SUPER + slash",    hl.dsp.exec_cmd(home .. "/.local/bin/show-keybindings.sh"),        { description = "Show Keybindings" })

@@ -321,6 +321,17 @@ iso_out=$(HOME="$H" THEMES_DIR="$ONLY_BUILTIN" bash "$H/.local/bin/hyprsimple-th
 check "THEMES_DIR-only override ignores HOME user/themes" \
   "$(printf '%s\n' "$iso_out" | cut -f1)" "solo"
 
+# Interactive mode prompts for theme name, wallpaper path (stripping quotes), and mode.
+: >"$CALL_LOG"
+printf "Interactive Sky\n'%s'\ndark\n" "$SRC/dusk.png" |
+  CALL_LOG="$CALL_LOG" NOTIFY_LOG="$NOTIFY_LOG" HOME="$H" \
+  PATH="$MATV3:$STUB:/usr/bin:/bin" \
+  bash "$H/.local/bin/fajr-new-theme.sh" --interactive --no-apply >/dev/null 2>&1
+check "--interactive creates theme from prompted input" "$?" "0"
+check "--interactive strips quotes and writes palette.json" \
+  "$(jq -r '.primary' "$H/.config/hypr/user/themes/interactive-sky/palette.json" 2>/dev/null)" "#aabbcc"
+rm -rf "$H/.config/hypr/user/themes/interactive-sky"
+
 # ---- 6. theme-switcher.sh & wallpaper-switcher.sh ----------------------------
 
 GS_LOG="$TMP/gsettings.log"
@@ -457,32 +468,105 @@ check "migration leaves edited hyprland.lua alone" \
 check "migration points edited users to hyprsimple-refresh-config.sh" \
   "$(grep -c 'hyprsimple-refresh-config.sh hypr/hyprland.lua' <<<"$mout3")" "1"
 
-# ---- 9. Quickshell UI/backend separation & wiring ----------------------------
+# ---- 9. Minimal Quickshell (removed theme-creator GUI + Command Palette) -----
 
-check "NewThemeDialog.qml has no Process instances" \
-  "$(grep -cE '\bProcess[[:space:]]*\{' "$QML/panels/NewThemeDialog.qml")" "0"
-check "NewThemeDialog.qml has no execDetached calls" \
-  "$(grep -c 'execDetached' "$QML/panels/NewThemeDialog.qml")" "0"
-check "NewThemeDialog.qml does not import Quickshell.Io" \
-  "$(grep -c 'import Quickshell\.Io' "$QML/panels/NewThemeDialog.qml")" "0"
-check "ThemeCreatorService.qml runs fajr-new-theme.sh" \
-  "$(grep -c 'fajr-new-theme\.sh' "$QML/system/ThemeCreatorService.qml")" "1"
-check "ThemeCreatorService.qml supports zenity and kdialog" \
-  "$(grep -q 'zenity' "$QML/system/ThemeCreatorService.qml" && grep -q 'kdialog' "$QML/system/ThemeCreatorService.qml" && echo yes || echo no)" "yes"
-check "ImagePickerPanel.qml mounts NewThemeDialog" \
-  "$(grep -c 'NewThemeDialog {' "$QML/panels/ImagePickerPanel.qml")" "1"
-check "ImagePickerPanel.qml has New Theme button" \
-  "$(grep -c 'text: "New Theme"' "$QML/panels/ImagePickerPanel.qml")" "1"
-check "ImagePickerPanel.qml refreshes list on theme creation completion" \
-  "$(sed -n '/onCompleted: {/,/^        }/p' "$QML/panels/ImagePickerPanel.qml" | grep -c 'root\.load()')" "1"
-check "Bar.qml passes themeCreator into themes picker" \
-  "$(grep -c 'themeCreator: bar\.themeCreator' "$QML/bar/Bar.qml")" "1"
-check "shell.qml instantiates ThemeCreatorService" \
-  "$(grep -c 'ThemeCreatorService {' "$QML/shell.qml")" "1"
+check "NewThemeDialog.qml is deleted" \
+  "$([[ ! -e $QML/panels/NewThemeDialog.qml ]] && echo gone || echo present)" "gone"
+check "ThemeCreatorService.qml is deleted" \
+  "$([[ ! -e $QML/system/ThemeCreatorService.qml ]] && echo gone || echo present)" "gone"
+
+leftover_gui=0
+for qml_file in \
+  "$QML/panels/ImagePickerPanel.qml" \
+  "$QML/bar/Bar.qml" \
+  "$QML/panels/PopupPanel.qml" \
+  "$QML/panels/OtherScreenCatcher.qml" \
+  "$QML/shell.qml"; do
+  hits=$(grep -cE 'NewThemeDialog|ThemeCreatorService|themeCreator|kdialog' "$qml_file" || true)
+  leftover_gui=$((leftover_gui + hits))
+done
+check "no theme-creator GUI or kdialog references remain in core QML files" "$leftover_gui" "0"
+
+# Command registry (fajr-commands.sh)
+CMD_REG="$BIN/fajr-commands.sh"
+cmd_help=$(bash "$CMD_REG" --help 2>&1)
+check "fajr-commands.sh --help exits 0" "$?" "0"
+check "fajr-commands.sh --help prints Usage line" \
+  "$(grep -c '^Usage: fajr-commands\.sh ' <<<"$cmd_help")" "1"
+
+reg_json=$(HOME="$H" bash "$CMD_REG" --json)
+check "fajr-commands.sh --json exits 0" "$?" "0"
+check "fajr-commands.sh emits valid JSON array matching required schema" \
+  "$(jq -e 'type == "array" and length >= 4 and all(.[]; type == "object" and (.id | type == "string" and length > 0) and (.title | type == "string" and length > 0) and (.description | type == "string" and length > 0) and (.command | type == "string" and length > 0) and (.terminal | type == "boolean")) and (map(.id) | length) == (map(.id) | unique | length)' <<<"$reg_json" >/dev/null 2>&1 && echo ok || echo bad)" "ok"
+check "registry lists core commands with expected terminal flags" \
+  "$(jq -r '[.[] | select(.id == "fajr-new-theme" or .id == "theme-switcher" or .id == "wallpaper-picker" or .id == "fajr-update")] | sort_by(.id) | map(.id + ":" + (.terminal | tostring)) | join(",")' <<<"$reg_json")" \
+  "fajr-new-theme:true,fajr-update:true,theme-switcher:false,wallpaper-picker:false"
+
+reg_count=$(jq 'length' <<<"$reg_json")
+list_count=$(HOME="$H" bash "$CMD_REG" --list | wc -l | tr -d ' ')
+check "fajr-commands.sh --list line count matches --json array length" "$list_count" "$reg_count"
+
+# Custom commands.json merge and invalid JSON resilience
+USER_CMDS="$TMP/commands.json"
+cat >"$USER_CMDS" <<'JSON'
+[
+  {
+    "id": "fajr-update",
+    "title": "Custom Update",
+    "description": "Overridden update command",
+    "command": "~/.local/bin/fajr-update.sh --branch main",
+    "terminal": true
+  },
+  {
+    "id": "hello-world",
+    "title": "Hello World",
+    "description": "User-defined command entry",
+    "command": "echo hello",
+    "terminal": true
+  }
+]
+JSON
+merged_json=$(HOME="$H" FAJR_COMMANDS_FILE="$USER_CMDS" bash "$CMD_REG" --json)
+check "user commands.json overrides matching id and appends new id" \
+  "$(jq -r '(.[] | select(.id == "fajr-update") | .title) + "|" + ((.[] | select(.id == "hello-world") | .id) // "missing") + "|" + (length | tostring)' <<<"$merged_json")" \
+  "Custom Update|hello-world|$((reg_count + 1))"
+
+printf '{not json\n' >"$USER_CMDS"
+fallback_json=$(HOME="$H" FAJR_COMMANDS_FILE="$USER_CMDS" bash "$CMD_REG" --json 2>/dev/null)
+check "invalid commands.json degrades gracefully to built-ins" \
+  "$(jq 'length' <<<"$fallback_json")" "$reg_count"
+
+# CommandPalette.qml syntax shape and wiring
+PALETTE="$QML/panels/CommandPalette.qml"
+check "CommandPalette.qml exists" "$([[ -f $PALETTE ]] && echo yes || echo no)" "yes"
+check "CommandPalette.qml has balanced braces" \
+  "$(awk '{ o += gsub(/\{/, "{"); c += gsub(/\}/, "}") } END { print (o > 0 && o == c) ? "balanced" : o ":" c }' "$PALETTE")" "balanced"
+check "CommandPalette.qml imports Quickshell.Io and qs.theme" \
+  "$(grep -c '^import Quickshell\.Io$' "$PALETTE")$(grep -c '^import qs\.theme$' "$PALETTE")" "11"
+check "CommandPalette.qml filters by title, description, and command" \
+  "$(filter_blk=$(sed -n '/filteredCommands:/,/^    }/p' "$PALETTE"); printf '%s%s%s' "$(grep -c 'entry\.title' <<<"$filter_blk")" "$(grep -c 'entry\.description' <<<"$filter_blk")" "$(grep -c 'entry\.command' <<<"$filter_blk")")" "111"
+check "CommandPalette.qml handles Up, Down, Enter, and Escape keys" \
+  "$(grep -q 'Qt\.Key_Up' "$PALETTE" && grep -q 'Qt\.Key_Down' "$PALETTE" && grep -q 'Qt\.Key_Return' "$PALETTE" && grep -q 'Qt\.Key_Enter' "$PALETTE" && grep -q 'Qt\.Key_Escape' "$PALETTE" && echo yes || echo no)" "yes"
+check "CommandPalette.qml has no Timer or Image elements" \
+  "$(grep -cE '\b(Timer|Image)[[:space:]]*\{' "$PALETTE")" "0"
+check "CommandPalette.qml runs non-terminal commands via Process and terminal commands in a terminal" \
+  "$(grep -q 'directRunner\.command = argv' "$PALETTE" && grep -q 'Quickshell\.execDetached(\[term, "-e"' "$PALETTE" && echo yes || echo no)" "yes"
+check "CommandPalette.qml avoids Bar openPanel name property" \
+  "$(grep -cE '^    (property string )?name: "[a-z]+"' "$PALETTE")" "0"
+check "shell.qml instantiates CommandPalette" \
+  "$(grep -c 'CommandPalette {' "$QML/shell.qml")" "1"
+check "shell.qml exposes commandPalette IPC target with toggle()" \
+  "$(grep -c 'target: "commandPalette"' "$QML/shell.qml")$(grep -c 'function toggle(): void' "$QML/shell.qml")" "11"
+check "vars.lua defines commandPalette IPC command" \
+  "$(grep -c '^M\.commandPalette = "qs -p " \.\. M\.bar \.\. " ipc call commandPalette toggle"$' "$REPO/default/hypr/vars.lua")" "1"
+check "bindings/system.lua binds Command Palette with description" \
+  "$(grep -c 'vars\.commandPalette.*description = "Command Palette"' "$REPO/default/hypr/bindings/system.lua")" "1"
 check "extras theme catalog lists matugen and wallust" \
   "$(grep -cx 'matugen' "$REPO/extras/catalog/theme.list")$(grep -cx 'wallust' "$REPO/extras/catalog/theme.list")" "11"
 check "bashrc.sh, zsh.sh, and fish.fish alias fajr-new-theme" \
   "$(grep -c '^alias fajr-new-theme=' "$BIN/bashrc.sh")$(grep -c '^alias fajr-new-theme=' "$BIN/zsh.sh")$(grep -c '^alias fajr-new-theme=' "$BIN/fish.fish")" "111"
+check "bashrc.sh, zsh.sh, and fish.fish alias fajr-commands" \
+  "$(grep -c '^alias fajr-commands=' "$BIN/bashrc.sh")$(grep -c '^alias fajr-commands=' "$BIN/zsh.sh")$(grep -c '^alias fajr-commands=' "$BIN/fish.fish")" "111"
 check "hyprsimple-update.sh handles user/themes in both active-theme blocks" \
   "$(grep -c 'generated | hypr) active_theme_dir=' "$BIN/hyprsimple-update.sh")" "2"
 

@@ -101,7 +101,6 @@ PanelWindow {
     // One of each for every bar, made in shell.qml.
     required property Stats stats
     required property Idle idle
-    required property var themeCreator
 
     // What hyprsimple-update --check last found newer, or "" when it found
     // nothing. Left as it was when origin could not be asked.
@@ -647,7 +646,6 @@ PanelWindow {
         name: "themes"
         anchorItem: bar.widgetAnchors["themes"] ?? centerAnchor
         title: "Theme"
-        themeCreator: bar.themeCreator
         listCommand: ["sh", "-c", '"$HOME/.local/bin/hyprsimple-theme-picker.sh" | "$HOME/.local/bin/hyprsimple-thumbnails.sh"']
         currentCommand: ["sh", "-c", 't=$(readlink "$HOME/.config/hypr/theme-active.lua" 2>/dev/null) || exit 0; d=$(dirname "$t"); case "$(basename "$d")" in generated|hypr) basename "$(dirname "$d")" ;; *) basename "$d" ;; esac']
         applyCommand: [Quickshell.env("HOME") + "/.local/bin/theme-switcher.sh"]

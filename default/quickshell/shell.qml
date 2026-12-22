@@ -8,6 +8,7 @@ import qs.bar
 import qs.system
 import qs.theme
 import qs.notifications
+import qs.panels
 
 ShellRoot {
     id: root
@@ -60,10 +61,6 @@ ShellRoot {
         id: themeTransition
     }
 
-    ThemeCreatorService {
-        id: themeCreator
-    }
-
     Registry { id: externalPlugins }
 
     // battery-monitor.sh puts the power profile and the brightness back when the
@@ -81,6 +78,7 @@ ShellRoot {
     readonly property var panelOwner: bars.instances.find(bar => bar.openPanel !== "") ?? null
 
     function closeOthers(opener) {
+        if (opener !== null) commandPalette.close()
         bars.instances.forEach(bar => { if (bar !== opener) bar.openPanel = "" })
     }
 
@@ -94,10 +92,14 @@ ShellRoot {
             recording: root.recording
             stats: systemStats
             idle: idleWatch
-            themeCreator: themeCreator
             panelOwner: root.panelOwner
             onOpened: opener => root.closeOthers(opener)
         }
+    }
+
+    CommandPalette {
+        id: commandPalette
+        onOpened: root.closeOthers(null)
     }
 
     NotificationPopups {}
@@ -164,6 +166,22 @@ ShellRoot {
 
         function themeTransitionPhase(): string {
             return themeTransition.phase
+        }
+    }
+
+    IpcHandler {
+        target: "commandPalette"
+
+        function toggle(): void {
+            commandPalette.toggle()
+        }
+
+        function open(): void {
+            commandPalette.open()
+        }
+
+        function close(): void {
+            commandPalette.close()
         }
     }
 }
