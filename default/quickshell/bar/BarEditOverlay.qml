@@ -44,9 +44,9 @@ PanelWindow {
     ]
 
     readonly property var catalogTabs: [
-        { value: "all", label: "Semua" },
-        { value: "available", label: "Tersedia" },
-        { value: "active", label: "Di Bar" }
+        { value: "all", label: "All" },
+        { value: "available", label: "Available" },
+        { value: "active", label: "On bar" }
     ]
 
     readonly property var filteredCatalog: {
@@ -63,9 +63,9 @@ PanelWindow {
     }
 
     function zoneDisplayName(zone) {
-        if (zone === "left") return "Kiri"
-        if (zone === "center") return "Tengah"
-        if (zone === "right") return "Kanan"
+        if (zone === "left") return "Left"
+        if (zone === "center") return "Center"
+        if (zone === "right") return "Right"
         return ""
     }
 
@@ -544,7 +544,7 @@ PanelWindow {
 
                 StyledText {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Lepas untuk menghapus dari bar"
+                    text: "Release to remove from bar"
                     color: Theme.onAccent
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Font.Medium
@@ -595,7 +595,7 @@ PanelWindow {
                 StyledText {
                     anchors.centerIn: parent
                     visible: (Settings.barLayout?.center?.length ?? 0) === 0
-                    text: "Tengah — Drop icon di sini"
+                    text: "Center — drop here"
                     color: editor.hoverZone === "center" ? Theme.accent : Theme.muted
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Font.Medium
@@ -630,7 +630,7 @@ PanelWindow {
                 StyledText {
                     anchors.centerIn: parent
                     visible: (Settings.barLayout?.left?.length ?? 0) === 0
-                    text: "Kiri"
+                    text: "Left"
                     color: editor.hoverZone === "left" ? Theme.accent : Theme.muted
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Font.Medium
@@ -665,7 +665,7 @@ PanelWindow {
                 StyledText {
                     anchors.centerIn: parent
                     visible: (Settings.barLayout?.right?.length ?? 0) === 0
-                    text: "Kanan"
+                    text: "Right"
                     color: editor.hoverZone === "right" ? Theme.accent : Theme.muted
                     font.pixelSize: Theme.fontSizeSmall
                     font.weight: Font.Medium
@@ -735,7 +735,7 @@ PanelWindow {
                         }
 
                         StyledText {
-                            text: "Seret icon atau spacer ke Kiri, Tengah, atau Kanan. Tarik keluar bar untuk hapus."
+                            text: "Drag items onto the bar. Drag off the bar to remove."
                             color: Theme.muted
                             font.pixelSize: Theme.fontSizeSmall
                         }
@@ -770,7 +770,7 @@ PanelWindow {
 
                     TextButton {
                         anchors.verticalCenter: parent.verticalCenter
-                        text: "Selesai"
+                        text: "Done"
                         filled: true
                         onClicked: Settings.stopEditBar()
                     }
@@ -798,7 +798,7 @@ PanelWindow {
                     id: spacerHeading
                     x: 0
                     y: 0
-                    text: "Spacer (dapat dipasang lebih dari satu)"
+                    text: "Spacers"
                 }
 
                 Row {
@@ -892,7 +892,7 @@ PanelWindow {
 
                                     StyledText {
                                         width: parent.width
-                                        text: spacerTile.isFlex ? "Spacer Mengisi Ruang (Fill)" : "Spacer Tetap (Fixed)"
+                                        text: spacerTile.isFlex ? "Flexible spacer" : "Fixed spacer"
                                         font.weight: Font.Medium
                                         elide: Text.ElideRight
                                     }
@@ -900,8 +900,8 @@ PanelWindow {
                                     StyledText {
                                         width: parent.width
                                         text: spacerTile.isFlex
-                                            ? "Otomatis meregang mengisi ruang kosong"
-                                            : "Jarak tetap (klik angka px di bar untuk ubah ukuran)"
+                                            ? "Stretches to fill empty space"
+                                            : "Fixed gap (click the px value on the bar to resize)"
                                         color: Theme.muted
                                         font.pixelSize: Theme.fontSizeSmall
                                         elide: Text.ElideRight
@@ -925,16 +925,16 @@ PanelWindow {
                                 spacing: Theme.xs
 
                                 MiniActionChip {
-                                    label: "+ Kiri"
+                                    label: "+ Left"
                                     onClicked: Settings.addWidget(spacerTile.modelData.id, "left")
                                 }
                                 MiniActionChip {
-                                    label: "+ Tengah"
+                                    label: "+ Center"
                                     accent: true
                                     onClicked: Settings.addWidget(spacerTile.modelData.id, "center")
                                 }
                                 MiniActionChip {
-                                    label: "+ Kanan"
+                                    label: "+ Right"
                                     onClicked: Settings.addWidget(spacerTile.modelData.id, "right")
                                 }
                             }
@@ -954,7 +954,7 @@ PanelWindow {
                 SectionLabel {
                     x: 0
                     y: 0
-                    text: "Katalog Icon & Widget"
+                    text: "Widgets"
                 }
 
                 Item {
@@ -971,7 +971,7 @@ PanelWindow {
                             verticalCenter: parent.verticalCenter
                         }
                         icon: Theme.icon.search
-                        placeholder: "Cari icon atau widget..."
+                        placeholder: "Search widgets"
                         catchEscape: true
                         onEscaped: text = ""
                     }
@@ -1134,7 +1134,7 @@ PanelWindow {
                                     StyledText {
                                         id: zoneBadgeText
                                         anchors.centerIn: parent
-                                        text: tile.onBar ? editor.zoneDisplayName(tile.currentZone) : "Tersedia"
+                                        text: tile.onBar ? editor.zoneDisplayName(tile.currentZone) : "Available"
                                         color: tile.onBar ? Theme.accent : Theme.muted
                                         font.pixelSize: Theme.fontSizeSmall
                                     }
@@ -1156,7 +1156,7 @@ PanelWindow {
 
                                 MiniActionChip {
                                     visible: tile.currentZone !== "center"
-                                    label: "Tengah"
+                                    label: "Center"
                                     accent: true
                                     onClicked: Settings.insertWidgetAt(tile.modelData.id, "center", 9999)
                                 }
@@ -1181,7 +1181,7 @@ PanelWindow {
                 StyledText {
                     anchors.centerIn: parent
                     visible: editor.filteredCatalog.length === 0
-                    text: "Tidak ada widget yang cocok."
+                    text: "No matching widgets."
                     color: Theme.muted
                     font.pixelSize: Theme.fontSizeSmall
                 }
@@ -1225,7 +1225,7 @@ PanelWindow {
                 StyledText {
                     visible: editor.hoverZone !== ""
                     anchors.verticalCenter: parent.verticalCenter
-                    text: editor.hoverZone === "remove" ? "• Hapus"
+                    text: editor.hoverZone === "remove" ? "Remove"
                         : "→ " + editor.zoneDisplayName(editor.hoverZone)
                     color: editor.hoverZone === "remove" ? Theme.onAccent : Theme.accent
                     font.pixelSize: Theme.fontSizeSmall

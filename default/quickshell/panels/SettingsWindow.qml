@@ -493,13 +493,13 @@ SidePanel {
 
                                     StyledText {
                                         Layout.fillWidth: true
-                                        text: "Mode Edit Bar (Drag & Drop)"
+                                        text: "Customize bar"
                                         font.weight: Font.Medium
                                     }
 
                                     StyledText {
                                         Layout.fillWidth: true
-                                        text: "Seret icon & spacer langsung ke Kiri, Tengah, atau Kanan."
+                                        text: "Drag widgets and spacers into place."
                                         color: Theme.muted
                                         font.pixelSize: Theme.fontSizeSmall
                                         elide: Text.ElideRight
