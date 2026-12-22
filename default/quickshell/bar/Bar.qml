@@ -53,6 +53,7 @@ PanelWindow {
     }
 
     function widgetComponent(widgetId) {
+        if (Settings.isSpacer(widgetId)) return spacerWidget
         switch (widgetId) {
             case "workspaces": return workspacesWidget
             case "clock": return clockWidget
@@ -75,6 +76,13 @@ PanelWindow {
             case "record": return recordWidget
             case "keybinds": return keybindsWidget
             default: return null
+        }
+    }
+
+    Connections {
+        target: Settings
+        function onEditModeChanged() {
+            if (Settings.editMode && bar.openPanel !== "") bar.openPanel = ""
         }
     }
 
@@ -137,12 +145,36 @@ PanelWindow {
         id: zoneRow
 
         required property string zone
+        property real flexUnit: 0
         readonly property var widgetIds: Settings.barLayout?.[zone] ?? []
+        readonly property int flexCount: widgetIds.filter(id => Settings.isFlexSpacer(id)).length
+
+        readonly property int visibleCount: {
+            let count = 0
+            for (let i = 0; i < zoneRepeater.count; i++) {
+                const slotItem = zoneRepeater.itemAt(i)
+                if (slotItem && slotItem.visible) count++
+            }
+            return count
+        }
+
+        readonly property real baseWidth: {
+            let total = 0
+            let vis = 0
+            for (let i = 0; i < zoneRepeater.count; i++) {
+                const slotItem = zoneRepeater.itemAt(i)
+                if (!slotItem || !slotItem.visible) continue
+                vis++
+                total += slotItem.nonFlexWidth
+            }
+            return total + Math.max(0, vis - 1) * spacing
+        }
 
         spacing: Theme.sm
         visible: widgetIds.length > 0
 
         Repeater {
+            id: zoneRepeater
             model: zoneRow.widgetIds
 
             Loader {
@@ -151,6 +183,16 @@ PanelWindow {
                 required property string modelData
                 property string registeredId: ""
                 property Item registeredItem: null
+                readonly property bool isSpacerItem: Settings.isSpacer(modelData)
+                readonly property bool isFlexItem: Settings.isFlexSpacer(modelData)
+                readonly property real spacerSpan: Settings.isFixedSpacer(modelData)
+                    ? Settings.spacerWidth(modelData)
+                    : (isFlexItem ? Math.max(0, zoneRow.flexUnit) : 0)
+                readonly property real nonFlexWidth: !visible || isFlexItem
+                    ? 0
+                    : (Settings.isFixedSpacer(modelData)
+                        ? Settings.spacerWidth(modelData)
+                        : (item ? item.implicitWidth : 0))
 
                 active: true
                 sourceComponent: bar.widgetComponent(modelData)
@@ -165,6 +207,11 @@ PanelWindow {
                     if (registeredItem && registeredId !== "") {
                         bar.unregisterAnchor(registeredId, registeredItem)
                     }
+                    if (isSpacerItem) {
+                        registeredId = ""
+                        registeredItem = null
+                        return
+                    }
                     registeredId = modelData
                     registeredItem = item
                     if (registeredItem && registeredId !== "") {
@@ -172,7 +219,11 @@ PanelWindow {
                     }
                 }
 
-                onItemChanged: syncAnchor()
+                onSpacerSpanChanged: if (isSpacerItem && item) item.span = spacerSpan
+                onItemChanged: {
+                    if (isSpacerItem && item) item.span = spacerSpan
+                    syncAnchor()
+                }
                 onModelDataChanged: syncAnchor()
                 Component.onDestruction: {
                     if (registeredItem && registeredId !== "") {
@@ -184,6 +235,15 @@ PanelWindow {
     }
 
     // ---- Widget catalog components ------------------------------------------
+    Component {
+        id: spacerWidget
+        Item {
+            property real span: 0
+            implicitWidth: span
+            implicitHeight: Theme.capsule
+        }
+    }
+
     Component {
         id: workspacesWidget
         Workspaces {
@@ -430,17 +490,62 @@ PanelWindow {
     }
 
     // ---- Bar zones ----------------------------------------------------------
+    readonly property real _recExtra: recCapsule.visible ? recCapsule.implicitWidth + Theme.sm : 0
+    readonly property real _updateExtra: updateCapsule.visible ? updateCapsule.implicitWidth + Theme.sm : 0
+    readonly property real _leftPluginExtra: leftPluginSlot.implicitWidth > 0 ? leftPluginSlot.implicitWidth + Theme.sm : 0
+    readonly property real _centerPluginExtra: centerPluginSlot.implicitWidth > 0 ? centerPluginSlot.implicitWidth + Theme.sm : 0
+    readonly property real _rightPluginExtra: rightPluginSlot.implicitWidth > 0 ? rightPluginSlot.implicitWidth + Theme.sm : 0
+    readonly property bool _hasCenter: centerGroup.visibleCount > 0 || centerPluginSlot.implicitWidth > 0
+
+    readonly property real leftFlexUnit: {
+        if (leftZone.flexCount <= 0) return 0
+        if (_hasCenter) {
+            const centerNaturalLeft = (bar.width - centerGroup.baseWidth) / 2
+            const leftAvail = centerNaturalLeft - Theme.sm - Theme.barInset - leftZone.baseWidth - _recExtra - _leftPluginExtra
+            return Math.max(0, leftAvail / leftZone.flexCount)
+        }
+        const totalFlex = leftZone.flexCount + rightZone.flexCount
+        const totalAvail = Math.max(0, bar.width - 2 * Theme.barInset - leftZone.baseWidth - _recExtra - _leftPluginExtra - rightZone.baseWidth - _updateExtra - _rightPluginExtra - Theme.sm)
+        return totalFlex > 0 ? totalAvail / totalFlex : 0
+    }
+
+    readonly property real rightFlexUnit: {
+        if (rightZone.flexCount <= 0) return 0
+        if (_hasCenter) {
+            const centerNaturalRight = (bar.width + centerGroup.baseWidth) / 2 + _centerPluginExtra
+            const rightAvail = bar.width - Theme.barInset - (centerNaturalRight + Theme.sm) - rightZone.baseWidth - _updateExtra - _rightPluginExtra
+            return Math.max(0, rightAvail / rightZone.flexCount)
+        }
+        const totalFlex = leftZone.flexCount + rightZone.flexCount
+        const totalAvail = Math.max(0, bar.width - 2 * Theme.barInset - leftZone.baseWidth - _recExtra - _leftPluginExtra - rightZone.baseWidth - _updateExtra - _rightPluginExtra - Theme.sm)
+        return totalFlex > 0 ? totalAvail / totalFlex : 0
+    }
+
+    readonly property real centerFlexUnit: {
+        if (centerGroup.flexCount <= 0 || leftZone.flexCount > 0 || rightZone.flexCount > 0) return 0
+        const centerNaturalLeft = (bar.width - centerGroup.baseWidth) / 2
+        const centerNaturalRight = (bar.width + centerGroup.baseWidth) / 2 + _centerPluginExtra
+        const leftEnd = Theme.barInset + leftZone.baseWidth + _recExtra + _leftPluginExtra
+        const rightStart = bar.width - Theme.barInset - rightZone.baseWidth - _updateExtra - _rightPluginExtra
+        const availLeft = centerNaturalLeft - Theme.sm - leftEnd
+        const availRight = rightStart - (centerNaturalRight + Theme.sm)
+        return Math.max(0, 2 * Math.min(availLeft, availRight) / centerGroup.flexCount)
+    }
+
     Row {
         id: leftGroup
         anchors { left: parent.left; leftMargin: Theme.barInset; verticalCenter: parent.verticalCenter }
         spacing: Theme.sm
 
         BarZone {
+            id: leftZone
             zone: "left"
+            flexUnit: bar.leftFlexUnit
         }
 
         // Shown while recording. Clicking it stops the recording.
         Capsule {
+            id: recCapsule
             visible: bar.recording
 
             StatusButton {
@@ -457,22 +562,26 @@ PanelWindow {
         id: centerGroup
         anchors.centerIn: parent
         zone: "center"
+        flexUnit: bar.centerFlexUnit
     }
 
     // Slots sit beside the built-in groups, keeping their anchors intact.
     PluginSlot {
+        id: leftPluginSlot
         registry: bar.pluginRegistry
         bar: bar
         placement: "left"
         anchors { left: leftGroup.right; leftMargin: Theme.sm; verticalCenter: parent.verticalCenter }
     }
     PluginSlot {
+        id: centerPluginSlot
         registry: bar.pluginRegistry
         bar: bar
         placement: "center"
         anchors { left: centerGroup.right; leftMargin: Theme.sm; verticalCenter: parent.verticalCenter }
     }
     PluginSlot {
+        id: rightPluginSlot
         registry: bar.pluginRegistry
         bar: bar
         placement: "right"
@@ -486,6 +595,7 @@ PanelWindow {
 
         // Shown once a check has found something newer on this channel.
         Capsule {
+            id: updateCapsule
             visible: bar.updateAvailable !== ""
 
             StatusButton {
@@ -498,7 +608,9 @@ PanelWindow {
         }
 
         BarZone {
+            id: rightZone
             zone: "right"
+            flexUnit: bar.rightFlexUnit
         }
     }
 
@@ -512,6 +624,10 @@ PanelWindow {
     }
 
     SettingsWindow {
+        bar: bar
+    }
+
+    BarEditOverlay {
         bar: bar
     }
 

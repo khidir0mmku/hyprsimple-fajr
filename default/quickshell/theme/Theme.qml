@@ -240,7 +240,12 @@ Singleton {
         clipboard: "content_paste",
         tune: "tune",
         close: "close",
-        check: "check"
+        check: "check",
+        edit: "edit",
+        drag: "drag_indicator",
+        spacerFixed: "space_bar",
+        spacerFlex: "open_in_full",
+        swap: "swap_horiz"
     })
 
     // strength is 0 to 1.

@@ -114,6 +114,12 @@ SidePanel {
         draftLiveWallpaper = Settings.defaults.wallpaper.liveCycle
     }
 
+    function openBarEditor() {
+        const s = panel.bar?.screen?.name ?? ""
+        panel.dismiss()
+        Settings.startEditBar(s)
+    }
+
     onActiveCategoryChanged: contentScroll.contentY = 0
     onOpenChanged: {
         if (open) {
@@ -287,6 +293,13 @@ SidePanel {
                 }
             }
 
+            TextButton {
+                visible: panel.activeCategory === "bar"
+                text: "Edit Bar"
+                filled: true
+                onClicked: panel.openBarEditor()
+            }
+
             IconButton {
                 icon: Theme.icon.refresh
                 busy: Settings.reloading
@@ -450,6 +463,56 @@ SidePanel {
                         width: parent.width
                         spacing: Theme.md
                         visible: panel.activeCategory === "bar"
+
+                        // Prominent Edit Bar (Drag & Drop) launcher card
+                        Rectangle {
+                            width: parent.width
+                            implicitHeight: editBarCardRow.implicitHeight + 2 * Theme.md
+                            radius: Theme.radius
+                            color: Qt.alpha(Theme.accent, 0.12)
+                            border.width: 1
+                            border.color: Qt.alpha(Theme.accent, 0.45)
+
+                            RowLayout {
+                                id: editBarCardRow
+                                x: Theme.md
+                                y: Theme.md
+                                width: parent.width - 2 * Theme.md
+                                spacing: Theme.sm
+
+                                Icon {
+                                    text: Theme.icon.edit
+                                    color: Theme.accent
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.minimumWidth: 0
+                                    Layout.fillHeight: false
+                                    spacing: 2
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: "Mode Edit Bar (Drag & Drop)"
+                                        font.weight: Font.Medium
+                                    }
+
+                                    StyledText {
+                                        Layout.fillWidth: true
+                                        text: "Seret icon & spacer langsung ke Kiri, Tengah, atau Kanan."
+                                        color: Theme.muted
+                                        font.pixelSize: Theme.fontSizeSmall
+                                        elide: Text.ElideRight
+                                    }
+                                }
+
+                                TextButton {
+                                    text: "Edit Bar"
+                                    filled: true
+                                    onClicked: panel.openBarEditor()
+                                }
+                            }
+                        }
 
                         // Mini bar preview
                         Rectangle {
@@ -651,6 +714,23 @@ SidePanel {
                                     onChanged: value => panel.activeZone = value
                                 }
 
+                                RowLayout {
+                                    width: parent.width
+                                    spacing: Theme.xs
+
+                                    TextButton {
+                                        Layout.fillWidth: true
+                                        text: "+ Fixed Spacer"
+                                        onClicked: Settings.addWidget("spacer", panel.activeZone)
+                                    }
+
+                                    TextButton {
+                                        Layout.fillWidth: true
+                                        text: "+ Expanding Spacer"
+                                        onClicked: Settings.addWidget("flex", panel.activeZone)
+                                    }
+                                }
+
                                 Column {
                                     width: parent.width
                                     spacing: Theme.xs
@@ -663,6 +743,7 @@ SidePanel {
 
                                             required property string modelData
                                             required property int index
+                                            readonly property bool isFixed: Settings.isFixedSpacer(modelData)
                                             readonly property var meta: Settings.widgetMeta(modelData) ?? ({
                                                 id: modelData,
                                                 label: modelData,
@@ -688,7 +769,7 @@ SidePanel {
 
                                                 Icon {
                                                     text: widgetRow.meta.icon
-                                                    color: Theme.accent
+                                                    color: widgetRow.isFixed ? Theme.secondary : Theme.accent
                                                 }
 
                                                 ColumnLayout {
@@ -711,6 +792,30 @@ SidePanel {
                                                         color: Theme.muted
                                                         font.pixelSize: Theme.fontSizeSmall
                                                         elide: Text.ElideRight
+                                                    }
+                                                }
+
+                                                Rectangle {
+                                                    visible: widgetRow.isFixed
+                                                    implicitWidth: spacerSizeLabel.implicitWidth + 10
+                                                    implicitHeight: 22
+                                                    radius: Theme.capsuleInnerRadius
+                                                    color: Qt.alpha(Theme.secondary, 0.18)
+                                                    border.width: 1
+                                                    border.color: Qt.alpha(Theme.secondary, 0.45)
+
+                                                    StyledText {
+                                                        id: spacerSizeLabel
+                                                        anchors.centerIn: parent
+                                                        text: Settings.spacerWidth(widgetRow.modelData) + "px"
+                                                        color: Theme.secondary
+                                                        font.pixelSize: Theme.fontSizeSmall
+                                                        font.weight: Font.Medium
+                                                    }
+
+                                                    StateLayer {
+                                                        radius: parent.radius
+                                                        onClicked: Settings.cycleSpacerWidth(widgetRow.modelData)
                                                     }
                                                 }
 

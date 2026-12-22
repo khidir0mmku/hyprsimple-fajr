@@ -37,6 +37,13 @@ Singleton {
         { id: "keybinds", label: "Keybindings", description: "Show Hyprland keybindings", icon: "keyboard", defaultZone: "right" }
     ]
 
+    readonly property var spacerTypes: [
+        { id: "spacer", isSpacer: true, spacerKind: "fixed", label: "Fixed Spacer", description: "Fixed gap between icons (12–72 px)", icon: "space_bar", defaultZone: "left" },
+        { id: "flex", isSpacer: true, spacerKind: "flex", label: "Expanding Spacer", description: "Fills available empty space on the bar", icon: "open_in_full", defaultZone: "left" }
+    ]
+
+    readonly property var fixedSpacerSizes: [12, 24, 36, 48, 72]
+
     readonly property var defaultBarLayout: ({
         left: ["workspaces"],
         center: ["clock"],
@@ -59,6 +66,19 @@ Singleton {
             liveCycle: false
         }
     })
+
+    // Transient Edit Bar runtime state (not persisted to settings.json).
+    property bool editMode: false
+    property string editScreenName: ""
+
+    function startEditBar(screenName) {
+        editScreenName = screenName || ""
+        editMode = true
+    }
+
+    function stopEditBar() {
+        editMode = false
+    }
 
     // Parsed JSON object; empty until loaded from disk.
     property var data: ({})
@@ -92,16 +112,94 @@ Singleton {
     property bool _pendingReloadAfterSave: false
     property bool _reloadAfterSave: false
 
+    function isFixedSpacer(widgetId) {
+        return typeof widgetId === "string" && (widgetId === "spacer" || widgetId.startsWith("spacer:"))
+    }
+
+    function isFlexSpacer(widgetId) {
+        return typeof widgetId === "string" && (widgetId === "flex" || widgetId === "spacer-flex" || widgetId.startsWith("flex:"))
+    }
+
+    function isSpacer(widgetId) {
+        return isFixedSpacer(widgetId) || isFlexSpacer(widgetId)
+    }
+
+    function spacerWidth(widgetId) {
+        if (typeof widgetId !== "string" || !widgetId.startsWith("spacer:")) return 24
+        const parts = widgetId.split(":")
+        const raw = Number(parts[1])
+        if (!Number.isFinite(raw)) return 24
+        return Math.max(8, Math.min(160, Math.round(raw)))
+    }
+
+    function _spacerUid(widgetId) {
+        if (typeof widgetId !== "string") return NaN
+        const parts = widgetId.split(":")
+        if (isFixedSpacer(widgetId) && parts.length >= 3) {
+            const n = Number(parts[2])
+            return Number.isInteger(n) && n > 0 ? n : NaN
+        }
+        if (isFlexSpacer(widgetId) && parts.length >= 2) {
+            const n = Number(parts[1])
+            return Number.isInteger(n) && n > 0 ? n : NaN
+        }
+        return NaN
+    }
+
+    function _nextSpacerId(layout, kind, widthPx) {
+        let maxUid = 0
+        for (const z of ["left", "center", "right"]) {
+            const list = Array.isArray(layout?.[z]) ? layout[z] : []
+            for (const id of list) {
+                const uid = _spacerUid(id)
+                if (Number.isInteger(uid) && uid > maxUid) maxUid = uid
+            }
+        }
+        if (kind === "flex") return "flex:" + (maxUid + 1)
+        const raw = Number(widthPx)
+        const clamped = Number.isFinite(raw) ? Math.max(8, Math.min(160, Math.round(raw))) : 24
+        return "spacer:" + clamped + ":" + (maxUid + 1)
+    }
+
     function widgetMeta(widgetId) {
+        if (isFixedSpacer(widgetId)) {
+            const w = spacerWidth(widgetId)
+            return {
+                id: widgetId,
+                isSpacer: true,
+                spacerKind: "fixed",
+                width: w,
+                label: "Spacer (" + w + "px)",
+                description: "Fixed width gap — click size to adjust",
+                icon: "space_bar",
+                defaultZone: "left"
+            }
+        }
+        if (isFlexSpacer(widgetId)) {
+            return {
+                id: widgetId,
+                isSpacer: true,
+                spacerKind: "flex",
+                label: "Expanding Spacer",
+                description: "Stretches to fill empty bar space",
+                icon: "open_in_full",
+                defaultZone: "left"
+            }
+        }
         return barWidgets.find(w => w.id === widgetId) ?? null
     }
 
-    function hasWidget(widgetId) {
+    function widgetZone(widgetId) {
         const layout = barLayout
-        if (!layout) return false
-        return (layout.left ?? []).includes(widgetId)
-            || (layout.center ?? []).includes(widgetId)
-            || (layout.right ?? []).includes(widgetId)
+        if (!layout) return ""
+        for (const z of ["left", "center", "right"]) {
+            if ((layout[z] ?? []).includes(widgetId)) return z
+        }
+        return ""
+    }
+
+    function hasWidget(widgetId) {
+        return widgetZone(widgetId) !== ""
     }
 
     function sanitizeLayout(rawLayout, legacyBar) {
@@ -122,16 +220,42 @@ Singleton {
         )
 
         const seen = {}
+        const usedUids = {}
         const result = { left: [], center: [], right: [] }
         const zones = ["left", "center", "right"]
 
         if (hasExplicit) {
+            let maxUid = 0
             for (const zone of zones) {
                 const list = Array.isArray(rawLayout[zone]) ? rawLayout[zone] : []
                 for (const id of list) {
-                    if (typeof id !== "string" || !known[id] || seen[id]) continue
-                    seen[id] = true
-                    result[zone].push(id)
+                    const uid = _spacerUid(id)
+                    if (Number.isInteger(uid) && uid > maxUid) maxUid = uid
+                }
+            }
+            for (const zone of zones) {
+                const list = Array.isArray(rawLayout[zone]) ? rawLayout[zone] : []
+                for (const id of list) {
+                    if (typeof id !== "string") continue
+                    if (isFixedSpacer(id)) {
+                        const w = spacerWidth(id)
+                        let uid = _spacerUid(id)
+                        if (!Number.isInteger(uid) || usedUids[uid]) uid = ++maxUid
+                        usedUids[uid] = true
+                        const normId = "spacer:" + w + ":" + uid
+                        seen[normId] = true
+                        result[zone].push(normId)
+                    } else if (isFlexSpacer(id)) {
+                        let uid = _spacerUid(id)
+                        if (!Number.isInteger(uid) || usedUids[uid]) uid = ++maxUid
+                        usedUids[uid] = true
+                        const normId = "flex:" + uid
+                        seen[normId] = true
+                        result[zone].push(normId)
+                    } else if (known[id] && !seen[id]) {
+                        seen[id] = true
+                        result[zone].push(id)
+                    }
                 }
             }
             return result
@@ -215,16 +339,36 @@ Singleton {
         save(next, false)
     }
 
+    function insertWidgetAt(widgetTypeOrId, targetZone, targetIndex) {
+        if (!_validZone(targetZone)) return
+        const next = snapshot()
+        let idToInsert = ""
+        let idx = Number.isFinite(Number(targetIndex)) ? Math.round(Number(targetIndex)) : next.bar.layout[targetZone].length
+
+        if (isFixedSpacer(widgetTypeOrId)) {
+            idToInsert = _nextSpacerId(next.bar.layout, "fixed", spacerWidth(widgetTypeOrId))
+        } else if (isFlexSpacer(widgetTypeOrId)) {
+            idToInsert = _nextSpacerId(next.bar.layout, "flex", 0)
+        } else {
+            if (!barWidgets.some(w => w.id === widgetTypeOrId)) return
+            idToInsert = widgetTypeOrId
+            const oldIdx = next.bar.layout[targetZone].indexOf(idToInsert)
+            if (oldIdx !== -1 && oldIdx < idx) idx -= 1
+            for (const z of ["left", "center", "right"]) {
+                next.bar.layout[z] = next.bar.layout[z].filter(id => id !== idToInsert)
+            }
+        }
+
+        idx = Math.max(0, Math.min(idx, next.bar.layout[targetZone].length))
+        next.bar.layout[targetZone].splice(idx, 0, idToInsert)
+        save(next, false)
+    }
+
     function addWidget(widgetId, zone) {
         const meta = widgetMeta(widgetId)
         if (!meta) return
         const target = _validZone(zone) ? zone : meta.defaultZone
-        const next = snapshot()
-        for (const z of ["left", "center", "right"]) {
-            next.bar.layout[z] = next.bar.layout[z].filter(id => id !== widgetId)
-        }
-        next.bar.layout[target].push(widgetId)
-        save(next, false)
+        insertWidgetAt(widgetId, target, 9999)
     }
 
     function removeWidget(widgetId) {
@@ -232,6 +376,18 @@ Singleton {
         for (const z of ["left", "center", "right"]) {
             next.bar.layout[z] = next.bar.layout[z].filter(id => id !== widgetId)
         }
+        save(next, false)
+    }
+
+    function moveBarItem(fromZone, fromIndex, toZone, toIndex) {
+        if (!_validZone(fromZone) || !_validZone(toZone)) return
+        const next = snapshot()
+        const src = next.bar.layout[fromZone]
+        if (fromIndex < 0 || fromIndex >= src.length) return
+        const [moved] = src.splice(fromIndex, 1)
+        const adj = (fromZone === toZone && toIndex > fromIndex) ? toIndex - 1 : toIndex
+        const idx = Math.max(0, Math.min(adj, next.bar.layout[toZone].length))
+        next.bar.layout[toZone].splice(idx, 0, moved)
         save(next, false)
     }
 
@@ -262,6 +418,28 @@ Singleton {
         if (!found) return
         next.bar.layout[targetZone].push(widgetId)
         save(next, false)
+    }
+
+    function cycleSpacerWidth(spacerId) {
+        if (!isFixedSpacer(spacerId)) return
+        const current = spacerWidth(spacerId)
+        const sizes = fixedSpacerSizes
+        const pos = sizes.indexOf(current)
+        const nextWidth = pos !== -1
+            ? sizes[(pos + 1) % sizes.length]
+            : (sizes.find(s => s > current) ?? sizes[0])
+        const next = snapshot()
+        const uid = _spacerUid(spacerId)
+        const updatedId = "spacer:" + nextWidth + ":" + (Number.isInteger(uid) ? uid : 1)
+        let changed = false
+        for (const z of ["left", "center", "right"]) {
+            const idx = next.bar.layout[z].indexOf(spacerId)
+            if (idx !== -1) {
+                next.bar.layout[z][idx] = updatedId
+                changed = true
+            }
+        }
+        if (changed) save(next, false)
     }
 
     function resetBarLayout() {
