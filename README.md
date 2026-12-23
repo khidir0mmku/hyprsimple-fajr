@@ -6,10 +6,10 @@
 
 A community-driven fork of [Hyprsimple](https://github.com/rizukirr/hyprsimple), bringing a **CLI-first + minimal Quickshell (Bar + Command Palette)** architecture, modular defaults, optional Extras, and a fresh experience to Arch Linux + Hyprland.
 
-> [!WARNING]
-> **Release Candidate (Pre-Release) — Testing Only**
+> [!CAUTION]
+> **Discontinued — Development Has Stopped**
 >
-> Hyprsimple Fajr is currently in Release Candidate preparation based on version `0.5.1`. Real-hardware installation testing is still required, and several known issues remain open. Do not install it on a critical production machine without a backup.
+> Hyprsimple Fajr is no longer actively developed or maintained. Primary development has moved to **[MinimalDots](https://github.com/khidir0mmku/MinimalDots)**.
 
 ---
 
@@ -162,19 +162,20 @@ Recommended extras (`btop`, `nwg-look`, and HyprMod) are offered at the end of `
 - **Legacy `install.sh` & package list test drift** — Several older upstream tests still inspect the monolithic `install.sh` (prior to its split into `install/*.sh`) and upstream package names (`yaru-icon-theme`, `btop`, `ripgrep`, etc.) moved to Fajr Extras or source installers.
 - **Real-hardware installation testing required** — End-to-end verification on bare-metal Arch Linux hardware (including GPU detection and Hyprland session startup) is still in progress.
 
-## 📌 Release Candidate Status
+## 📌 Project Status
+
+> Development of Hyprsimple Fajr has stopped. Follow active development at **[khidir0mmku/MinimalDots](https://github.com/khidir0mmku/MinimalDots)**.
 
 | Component | Status |
 |---|---|
-| Base Version | `0.5.1` (no Fajr release tag yet) |
+| Development | Discontinued (moved to [MinimalDots](https://github.com/khidir0mmku/MinimalDots)) |
+| Base Version | `0.5.1` (no Fajr release tag published) |
 | CLI-First Quickshell (Bar + Command Palette) | Implemented |
 | 1-Wallpaper-to-Theme Creator (`fajr-new-theme`) | Implemented |
 | Customizable Bar & Edit Bar Drag-and-Drop | Implemented |
 | Default Stack & Fajr Extras | Implemented |
-| Single-Command Installer (`./install.sh`) | Stabilized (bare-metal test in progress) |
-| Documentation | Updated (RC) |
+| Single-Command Installer (`./install.sh`) | Frozen (not validated on bare-metal) |
 | Static Analysis (ShellCheck) | Passing on modified/new scripts; legacy findings remain in untouched files |
-| Real-Hardware Validation | In Progress |
 | Public Release & Tag | Not Published |
 
 ## 🙏 Credits
